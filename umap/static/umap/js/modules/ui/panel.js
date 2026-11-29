@@ -146,4 +146,9 @@ export class FullPanel extends Panel {
     this.className = 'full dark'
     this.mode = 'expanded'
   }
+
+  onClose() {
+    super.onClose()
+    this.tableEditor = null
+  }
 }

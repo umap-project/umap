@@ -110,11 +110,13 @@ export default class TableEditor extends Utils.WithTemplate {
     this.datalayer.fields.editField().then(() => this.open())
   }
 
-  open() {
-    const id = 'tableeditor:edit'
+  refresh() {
     this.renderHeaders()
-    this.elements.body.innerHTML = ''
     this.renderBody()
+  }
+
+  open() {
+    this.refresh()
 
     const actions = []
     if (!this.datalayer.isRemoteLayer()) {
@@ -147,6 +149,7 @@ export default class TableEditor extends Utils.WithTemplate {
       className: 'umap-table-editor',
       actions: actions,
     })
+    this.app.fullPanel.tableEditor = this
   }
 
   editCell(cell) {
