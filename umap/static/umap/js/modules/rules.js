@@ -113,6 +113,7 @@ class Rule {
       'properties.iconUrl',
       'properties.iconOpacity',
       'properties.opacity',
+      'properties.stroke',
       'properties.weight',
       'properties.fill',
       'properties.fillColor',

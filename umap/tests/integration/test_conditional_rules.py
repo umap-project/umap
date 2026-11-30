@@ -331,6 +331,34 @@ def test_can_create_new_rule(live_server, page, openmap, assert_screenshot):
     assert_screenshot(page, suffix="no-rule", ui=False)
 
 
+def test_rule_can_remove_stroke(live_server, page, openmap, assert_screenshot):
+    data = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "properties": {"mytype": mytype},
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[x, 48], [x + 1, 48], [x + 1, 49], [x, 48]]],
+                },
+            }
+            for mytype, x in [("even", 1), ("odd", 3)]
+        ],
+    }
+    DataLayerFactory(map=openmap, data=data)
+    page.goto(f"{live_server.url}{openmap.get_absolute_url()}")
+    assert_screenshot(page, suffix="with-stroke", ui=False)
+    page.get_by_role("button", name="Edit").click()
+    page.get_by_role("button", name="Map advanced properties").click()
+    page.get_by_text("Conditional style rules").click()
+    page.get_by_role("button", name="Add rule").click()
+    page.locator("input[name=condition]").fill("mytype=odd")
+    page.locator(".umap-field-stroke .define").click()
+    page.locator(".umap-field-stroke .show-on-defined label").first.click()
+    assert_screenshot(page, suffix="odd-without-stroke", ui=False)
+
+
 def test_can_deactivate_rule_from_list(live_server, page, openmap, assert_screenshot):
     openmap.settings["properties"]["rules"] = [
         {"condition": "mytype=odd", "properties": {"color": "aliceblue"}}
