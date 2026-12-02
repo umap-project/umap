@@ -9,10 +9,11 @@ import * as DOMUtils from '../domutils.js'
 import * as TextUtils from '../textutils.js'
 import { FONT_FAMILY, rgba } from './utils.js'
 
-// Labels of shorter segments would overlap.
-const MIN_LABELLED_SEGMENT_PX = 30
 
-// Labels go over the feature they measure, whatever its own z-index.
+// Do not show measure for lines too complex.
+const MAX_MEASURE_SEGMENTS = 20
+
+// Totals always show; segment labels give way to them and to each other.
 class Labels {
   constructor(color) {
     this.text = new Fill({ color: DOMUtils.blackOrWhite(color) })
@@ -27,8 +28,8 @@ class Labels {
           padding: [3, 3, 3, 3],
           textBaseline,
           offsetY,
+          declutterMode: 'obstacle',
         }),
-        zIndex: Number.POSITIVE_INFINITY,
       })
     this.above = total('bottom', -6)
     this.center = total('middle', 0)
@@ -46,7 +47,6 @@ class Labels {
         textBaseline: 'bottom',
         offsetY: -2,
       }),
-      zIndex: Number.POSITIVE_INFINITY,
     })
     return this.segments[index]
   }
@@ -68,14 +68,12 @@ function upright([x1, y1], [x2, y2]) {
   return angle
 }
 
-function segments(coordinates, resolution) {
+function segments(coordinates) {
   return coordinates.slice(1).flatMap((end, index) => {
     const start = coordinates[index]
     const segment = new LineString([start, end])
-    // Pixels are planar: the threshold uses the projected length, the label
-    // the distance on the sphere.
-    if (segment.getLength() / resolution < MIN_LABELLED_SEGMENT_PX) return []
     const length = getLength(segment)
+    if (!length) return []
     return {
       coordinate: segment.getCoordinateAt(0.5),
       text: TextUtils.readableDistance(length),
@@ -84,7 +82,8 @@ function segments(coordinates, resolution) {
   })
 }
 
-function lineMeasures(geometry, lines, resolution) {
+function lineMeasures(geometry, lines) {
+  const complexPath = geometry.getCoordinates().length > MAX_MEASURE_SEGMENTS
   const length = getLength(geometry)
   return {
     total: length && {
@@ -92,11 +91,12 @@ function lineMeasures(geometry, lines, resolution) {
       text: TextUtils.readableDistance(length),
       placement: 'above',
     },
-    segments: lines.flatMap((coordinates) => segments(coordinates, resolution)),
+    segments: complexPath ? [] : lines.flatMap(segments),
   }
 }
 
-function areaMeasures(geometry, rings, interior, resolution) {
+function areaMeasures(geometry, rings, interior) {
+  const complexPath = geometry.getCoordinates().length > MAX_MEASURE_SEGMENTS
   const area = getArea(geometry)
   return {
     total: area && {
@@ -104,12 +104,12 @@ function areaMeasures(geometry, rings, interior, resolution) {
       text: TextUtils.readableArea(area),
       placement: 'center',
     },
-    segments: rings.flatMap((coordinates) => segments(coordinates, resolution)),
+    segments: complexPath ? [] : rings.flatMap(segments),
   }
 }
 
 // Geometries are in the map projection: measures are computed on the sphere.
-function measure(geometry, resolution) {
+function measure(geometry) {
   switch (geometry.getType()) {
     case 'Point': {
       const coordinate = geometry.getCoordinates()
@@ -124,30 +124,28 @@ function measure(geometry, resolution) {
       }
     }
     case 'LineString':
-      return lineMeasures(geometry, [geometry.getCoordinates()], resolution)
+      return lineMeasures(geometry, [geometry.getCoordinates()])
     case 'MultiLineString':
-      return lineMeasures(geometry, geometry.getCoordinates(), resolution)
+      return lineMeasures(geometry, geometry.getCoordinates())
     case 'Polygon':
       return areaMeasures(
         geometry,
         geometry.getCoordinates(),
-        geometry.getInteriorPoint().getCoordinates(),
-        resolution
+        geometry.getInteriorPoint().getCoordinates()
       )
     case 'MultiPolygon':
       return areaMeasures(
         geometry,
         geometry.getCoordinates().flat(),
-        geometry.getInteriorPoints().getFirstCoordinate(),
-        resolution
+        geometry.getInteriorPoints().getFirstCoordinate()
       )
     default:
       return { segments: [] }
   }
 }
 
-export function measured(feature, color, resolution) {
-  const { total, segments } = measure(feature.getGeometry(), resolution)
+export function measured(feature, color) {
+  const { total, segments } = measure(feature.getGeometry())
   const label = labels(color)
   const styles = []
   if (total) {

@@ -202,14 +202,13 @@ export default class Editor {
         radius: 5,
         stroke: new Stroke({ color }),
         fill: new Fill({ color: rgba(color, 0.2) }),
+        declutterMode: 'none',
       }),
     })
-    return (olFeature, resolution) => {
+    return (olFeature) => {
       const sketchType = olFeature.getGeometry().getType()
       if (sketchType !== type) return sketchType === 'Point' ? [pointer] : []
-      if (this.proxy.app.measuring) {
-        return [...drawn, ...measured(olFeature, color, resolution)]
-      }
+      if (this.proxy.app.measuring) return [...drawn, ...measured(olFeature, color)]
       return drawn
     }
   }
@@ -261,6 +260,7 @@ export default class Editor {
       stopClick: true,
       style: this.drawingStyle(type, styleOf(olFeature)),
     })
+    draw.getOverlay().setDeclutter(true)
     this.activeDrawing = draw
     this.map.addInteraction(draw)
     this._moveSnapToTop()
@@ -281,6 +281,7 @@ export default class Editor {
       stopClick: true,
       style: this.drawingStyle(type, styles),
     })
+    draw.getOverlay().setDeclutter(true)
     this.activeDrawing = draw
     this.map.addInteraction(draw)
     this._moveSnapToTop()
