@@ -207,7 +207,7 @@ export default class Editor {
     return (olFeature) => {
       const sketchType = olFeature.getGeometry().getType()
       if (sketchType !== type) return sketchType === 'Point' ? [pointer] : []
-      if (this.proxy.measuring) return [...drawn, ...measured(olFeature, color)]
+      if (this.proxy.app.measuring) return [...drawn, ...measured(olFeature, color)]
       return drawn
     }
   }

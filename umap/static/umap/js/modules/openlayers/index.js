@@ -76,7 +76,6 @@ export class OLProxy {
     this.point = null
     this.selected = new Collection()
     this.edited = new Collection()
-    this._measuring = false
     this.map = new OLMap({
       target: element,
       controls: [],
@@ -189,7 +188,7 @@ export class OLProxy {
       this.setView({ bounds, zoom, easing, callback })
     })
     this.app.on('measure:toggle', (event) => {
-      this.measuring = event.detail.measuring
+      this.restyle(this.selected.getArray())
     })
     this.app.on('popup:show', (event) => {
       const { sourceId, id, content, center, mode } = event.detail
@@ -241,18 +240,9 @@ export class OLProxy {
     return toLonLat(this.view.getCenter())
   }
 
-  get measuring() {
-    return this._measuring
-  }
-
-  set measuring(state) {
-    this._measuring = state
-    this.restyle(this.selected.getArray())
-  }
-
   // Measures follow the geometry while it is being modified.
   measures(olFeature) {
-    return this.measuring && this.isHighlighted(olFeature)
+    return this.app.measuring && this.isHighlighted(olFeature)
       ? measured(olFeature, olFeature.umapStyles.color)
       : []
   }
