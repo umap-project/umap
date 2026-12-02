@@ -204,10 +204,12 @@ export default class Editor {
         fill: new Fill({ color: rgba(color, 0.2) }),
       }),
     })
-    return (olFeature) => {
+    return (olFeature, resolution) => {
       const sketchType = olFeature.getGeometry().getType()
       if (sketchType !== type) return sketchType === 'Point' ? [pointer] : []
-      if (this.proxy.app.measuring) return [...drawn, ...measured(olFeature, color)]
+      if (this.proxy.app.measuring) {
+        return [...drawn, ...measured(olFeature, color, resolution)]
+      }
       return drawn
     }
   }

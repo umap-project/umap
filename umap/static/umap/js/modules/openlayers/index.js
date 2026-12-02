@@ -228,10 +228,6 @@ export class OLProxy {
     return this.view.getZoom()
   }
 
-  get resolution() {
-    return this.view.getResolution()
-  }
-
   get bounds() {
     return fromOLExtent(this.view.calculateExtent())
   }
@@ -241,9 +237,9 @@ export class OLProxy {
   }
 
   // Measures follow the geometry while it is being modified.
-  measures(olFeature) {
+  measures(olFeature, resolution) {
     return this.app.measuring && this.isHighlighted(olFeature)
-      ? measured(olFeature, olFeature.umapStyles.color)
+      ? measured(olFeature, olFeature.umapStyles.color, resolution)
       : []
   }
 
@@ -663,9 +659,9 @@ export class OLProxy {
     } else {
       layers.point = new VectorLayer({
         source,
-        style: (feature) =>
+        style: (feature, resolution) =>
           isPoint(feature)
-            ? [].concat(feature.umapStyles.current, this.measures(feature))
+            ? [].concat(feature.umapStyles.current, this.measures(feature, resolution))
             : null,
         zIndexOffset: POINT_ZINDEX_OFFSET,
         editable: true,
@@ -673,10 +669,10 @@ export class OLProxy {
       // Labels and text above the paths but below the markers.
       layers.path = new VectorLayer({
         source,
-        style: (feature) => {
+        style: (feature, resolution) => {
           const { current, texts } = feature.umapStyles
           if (isPoint(feature)) return texts
-          return [].concat(current, texts, this.measures(feature))
+          return [].concat(current, texts, this.measures(feature, resolution))
         },
         editable: true,
       })

@@ -9,6 +9,9 @@ import * as DOMUtils from '../domutils.js'
 import * as TextUtils from '../textutils.js'
 import { FONT_FAMILY, rgba } from './utils.js'
 
+// Labels of shorter segments would overlap.
+const MIN_LABELLED_SEGMENT_PX = 30
+
 // Labels go over the feature they measure, whatever its own z-index.
 class Labels {
   constructor(color) {
@@ -65,12 +68,14 @@ function upright([x1, y1], [x2, y2]) {
   return angle
 }
 
-function segments(coordinates) {
+function segments(coordinates, resolution) {
   return coordinates.slice(1).flatMap((end, index) => {
     const start = coordinates[index]
     const segment = new LineString([start, end])
+    // Pixels are planar: the threshold uses the projected length, the label
+    // the distance on the sphere.
+    if (segment.getLength() / resolution < MIN_LABELLED_SEGMENT_PX) return []
     const length = getLength(segment)
-    if (!length) return []
     return {
       coordinate: segment.getCoordinateAt(0.5),
       text: TextUtils.readableDistance(length),
@@ -79,7 +84,7 @@ function segments(coordinates) {
   })
 }
 
-function lineMeasures(geometry, lines) {
+function lineMeasures(geometry, lines, resolution) {
   const length = getLength(geometry)
   return {
     total: length && {
@@ -87,11 +92,11 @@ function lineMeasures(geometry, lines) {
       text: TextUtils.readableDistance(length),
       placement: 'above',
     },
-    segments: lines.flatMap(segments),
+    segments: lines.flatMap((coordinates) => segments(coordinates, resolution)),
   }
 }
 
-function areaMeasures(geometry, rings, interior) {
+function areaMeasures(geometry, rings, interior, resolution) {
   const area = getArea(geometry)
   return {
     total: area && {
@@ -99,12 +104,12 @@ function areaMeasures(geometry, rings, interior) {
       text: TextUtils.readableArea(area),
       placement: 'center',
     },
-    segments: rings.flatMap(segments),
+    segments: rings.flatMap((coordinates) => segments(coordinates, resolution)),
   }
 }
 
 // Geometries are in the map projection: measures are computed on the sphere.
-function measure(geometry) {
+function measure(geometry, resolution) {
   switch (geometry.getType()) {
     case 'Point': {
       const coordinate = geometry.getCoordinates()
@@ -119,28 +124,30 @@ function measure(geometry) {
       }
     }
     case 'LineString':
-      return lineMeasures(geometry, [geometry.getCoordinates()])
+      return lineMeasures(geometry, [geometry.getCoordinates()], resolution)
     case 'MultiLineString':
-      return lineMeasures(geometry, geometry.getCoordinates())
+      return lineMeasures(geometry, geometry.getCoordinates(), resolution)
     case 'Polygon':
       return areaMeasures(
         geometry,
         geometry.getCoordinates(),
-        geometry.getInteriorPoint().getCoordinates()
+        geometry.getInteriorPoint().getCoordinates(),
+        resolution
       )
     case 'MultiPolygon':
       return areaMeasures(
         geometry,
         geometry.getCoordinates().flat(),
-        geometry.getInteriorPoints().getFirstCoordinate()
+        geometry.getInteriorPoints().getFirstCoordinate(),
+        resolution
       )
     default:
       return { segments: [] }
   }
 }
 
-export function measured(feature, color) {
-  const { total, segments } = measure(feature.getGeometry())
+export function measured(feature, color, resolution) {
+  const { total, segments } = measure(feature.getGeometry(), resolution)
   const label = labels(color)
   const styles = []
   if (total) {
