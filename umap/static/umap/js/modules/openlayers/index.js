@@ -40,7 +40,7 @@ import Tooltip from '../ui/tooltip.js'
 import { measured } from './measure.js'
 
 const POINT_ZINDEX_OFFSET = 10000
-const HIGHLIGHT_ZINDEX = 1e6
+const HIGHLIGHT_RANK = 1e6
 
 const VERTEX_STYLE = new Style({
   image: new CircleStyle({
@@ -52,7 +52,7 @@ const VERTEX_STYLE = new Style({
     const geometry = feature.getGeometry()
     return new MultiPoint(geometry.getFlatCoordinates(), geometry.getLayout())
   },
-  zIndex: HIGHLIGHT_ZINDEX + 1,
+  zIndex: HIGHLIGHT_RANK + 1,
 })
 
 const POPUP_ARROW_HEIGHT = 12
@@ -151,8 +151,7 @@ export class OLProxy {
   }
 
   async startDrawing({ type, style }) {
-    const geojson = { type: 'Feature', geometry: { type }, style }
-    await this.editor?.startDrawing(type, this.style(geojson))
+    await this.editor?.startDrawing(type, this.style(type, style))
   }
 
   async startHole({ featureId, sourceId }) {
@@ -254,7 +253,7 @@ export class OLProxy {
   // Measures follow the geometry while it is being modified.
   measures(olFeature) {
     return this.measuring && this.isHighlighted(olFeature)
-      ? measured(olFeature, olFeature.umapStyles.measureColor)
+      ? measured(olFeature, olFeature.umapStyles.color)
       : []
   }
 
@@ -740,24 +739,28 @@ export class OLProxy {
   }
 
   applyGeojson(olFeature, geojson) {
-    const base = this.style(geojson)
-    const highlight = this.style(geojson, true)
+    const { style, route } = geojson
+    const render = (properties) =>
+      route
+        ? this.routeStyle(properties, route)
+        : this.style(geojson.geometry.type, properties)
+    const base = render(style)
+    const highlight = render({ ...style, ...geojson.highlight, rank: HIGHLIGHT_RANK })
     olFeature.umapStyles = {
       base: base.style,
       highlight: highlight.style,
       edit: [].concat(highlight.style, VERTEX_STYLE),
-      // Measures show on highlighted features only.
-      measureColor: highlight.color,
+      color: base.color,
       texts: base.texts,
       popupOffsetY: base.popupOffsetY,
     }
-    const interactive = geojson.style?.interactive !== false
+    const interactive = style.interactive !== false
     olFeature.setProperties(
       {
-        umapLabel: geojson.label,
+        umapLabel: style.label,
         interactive,
         editable: interactive && !geojson.readonly,
-        route: geojson.route,
+        route,
       },
       true // Do not ask for rerender, here, it will be donne on the next line.
     )
@@ -789,17 +792,17 @@ export class OLProxy {
     this.popup.setPosition(undefined)
   }
 
-  style(geojson, highlight = false) {
-    const base = geojson.style || {}
-    const properties = highlight ? { ...base, ...geojson.highlight } : base
-    const zIndex = highlight ? HIGHLIGHT_ZINDEX : geojson.zIndex
-    const textPath = makeTextPath(base.textPath, zIndex)
-    const label = makeLabel(geojson.label, zIndex)
+  style(type, properties) {
+    const zIndex = properties.rank
+    const textPath = makeTextPath(properties.textPath, zIndex)
+    const label = makeLabel(properties.label, zIndex)
     const texts = [textPath, label].filter(Boolean)
-    if (geojson.geometry.type === 'Point') {
+    if (type === 'Point') {
       const icon = makeIcon(properties, zIndex)
-      if (label) anchorLabel(label, icon.textAnchor, geojson.label.direction)
-      if (textPath) anchorTextPath(textPath, icon.textAnchor, base.textPath.offset)
+      if (label) anchorLabel(label, icon.textAnchor, properties.label.direction)
+      if (textPath) {
+        anchorTextPath(textPath, icon.textAnchor, properties.textPath.offset)
+      }
       return {
         style: icon.style,
         texts,
@@ -810,7 +813,6 @@ export class OLProxy {
     for (const t of texts) {
       t.setGeometry((feature) => simplifyForText(feature.getGeometry(), this.zoom))
     }
-    const style = []
     const stroke =
       properties.stroke === false
         ? undefined
@@ -828,30 +830,33 @@ export class OLProxy {
               properties.fillOpacity
             ),
           })
-    if (geojson.route) {
-      const route = readGeometry(geojson.route.geometry)
-      for (const t of texts) t.setGeometry(() => simplifyForText(route, this.zoom))
-      style.push(new Style({ geometry: route, stroke, fill, zIndex }))
-      style.push(
-        new Style({
-          image: new CircleStyle({
-            radius: 6,
-            fill: new Fill({
-              color: properties.fillColor || properties.color,
-            }),
-            stroke: new Stroke({ color: '#fff', width: 2 }),
-          }),
-        })
-      )
-    } else if (properties.mask) {
-      style.push(
-        new Style({ geometry: (f) => invertPolygon(f.getGeometry()), fill, zIndex })
-      )
-      style.push(new Style({ stroke, zIndex }))
-    } else {
-      style.push(new Style({ stroke, fill, zIndex }))
-    }
+    const style = properties.mask
+      ? [
+          new Style({ geometry: (f) => invertPolygon(f.getGeometry()), fill, zIndex }),
+          new Style({ stroke, zIndex }),
+        ]
+      : [new Style({ stroke, fill, zIndex })]
     return { style, texts, popupOffsetY: 0, color: properties.color }
+  }
+
+  // A route feature holds its waypoints, the routed line is drawn from the route.
+  routeStyle(properties, route) {
+    const rendered = this.style('LineString', properties)
+    const geometry = readGeometry(route.geometry)
+    for (const text of rendered.texts) {
+      text.setGeometry(() => simplifyForText(geometry, this.zoom))
+    }
+    for (const style of rendered.style) style.setGeometry(geometry)
+    rendered.style.push(
+      new Style({
+        image: new CircleStyle({
+          radius: 6,
+          fill: new Fill({ color: properties.fillColor || properties.color }),
+          stroke: new Stroke({ color: '#fff', width: 2 }),
+        }),
+      })
+    )
+    return rendered
   }
 
   get hasExtent() {

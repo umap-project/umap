@@ -602,7 +602,11 @@ class Feature {
   toRenderer() {
     const geojson = this.toGeoJSON()
     geojson.id = this.id
-    geojson.style = this.constructor.getStyle(this)
+    geojson.style = {
+      ...this.constructor.getStyle(this),
+      label: this.getLabel(),
+      rank: this.getRank(),
+    }
     geojson.highlight = {
       opacity: 1,
       fillOpacity: Math.sqrt(geojson.style.fillOpacity ?? 1),
@@ -611,11 +615,9 @@ class Feature {
       scale: 1.2,
     }
     geojson.readonly = this.isReadOnly()
-    geojson.label = this.getLabel()
     // Per-feature values a Type computes as feature attributes (vs style), e.g. the heat weight.
     const attributes = this.datalayer.computed?.attributes?.[this.id]
     if (attributes) geojson.properties = { ...geojson.properties, ...attributes }
-    geojson.zIndex = this.getRank()
     const route = geojson.properties._umap_options?.route
     if (route) {
       geojson.route = route

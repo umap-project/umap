@@ -16,17 +16,8 @@ import ContinueLine from './continueline.js'
 import DrawHole from './hole.js'
 import { measured } from './measure.js'
 import DrawRoute from './route.js'
-import { targetFeature } from './utils.js'
+import { rgba, targetFeature } from './utils.js'
 
-const COLOR = 'DodgerBlue'
-const TRANSLUCENT = new Fill({ color: 'rgba(255, 255, 255, 0.2)' })
-const POINTER = new Style({
-  image: new CircleStyle({
-    radius: 5,
-    stroke: new Stroke({ color: COLOR }),
-    fill: TRANSLUCENT,
-  }),
-})
 // Draw makes the pointer the last vertex of a line, and the one before the
 // closing vertex of a polygon ring.
 function splitAtPointer(geometry) {
@@ -63,8 +54,8 @@ function sketched(styles) {
 }
 
 function styleOf(olFeature) {
-  const { base, measureColor } = olFeature.umapStyles
-  return { style: base, color: measureColor }
+  const { base, color } = olFeature.umapStyles
+  return { style: base, color }
 }
 
 // A polygon ring repeats its first point to close itself (eg. a triangle has 4).
@@ -206,9 +197,16 @@ export default class Editor {
   // also as a line.
   drawingStyle(type, { style, color }) {
     const drawn = type === 'Point' ? style : sketched(style)
+    const pointer = new Style({
+      image: new CircleStyle({
+        radius: 5,
+        stroke: new Stroke({ color }),
+        fill: new Fill({ color: rgba(color, 0.2) }),
+      }),
+    })
     return (olFeature) => {
       const sketchType = olFeature.getGeometry().getType()
-      if (sketchType !== type) return sketchType === 'Point' ? [POINTER] : []
+      if (sketchType !== type) return sketchType === 'Point' ? [pointer] : []
       if (this.proxy.measuring) return [...drawn, ...measured(olFeature, color)]
       return drawn
     }
