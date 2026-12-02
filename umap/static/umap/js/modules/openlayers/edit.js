@@ -27,23 +27,44 @@ const POINTER = new Style({
     fill: TRANSLUCENT,
   }),
 })
-const FILL = new Style({ fill: TRANSLUCENT })
-const COMMITTED = new Style({ stroke: new Stroke({ color: COLOR, width: 3 }) })
-const PENDING = new Style({
-  stroke: new Stroke({ color: COLOR, lineDash: [5, 5], width: 3 }),
-})
-
 // Draw makes the pointer the last vertex of a line, and the one before the
 // closing vertex of a polygon ring.
-function sketched(geometry) {
+function splitAtPointer(geometry) {
   const isPolygon = geometry.getType() === 'Polygon'
   const coordinates = isPolygon
     ? geometry.getCoordinates()[0]
     : geometry.getCoordinates()
   const pointer = coordinates.length - (isPolygon ? 2 : 1)
-  COMMITTED.setGeometry(new LineString(coordinates.slice(0, pointer)))
-  PENDING.setGeometry(new LineString(coordinates.slice(pointer - 1)))
-  return isPolygon ? [FILL, COMMITTED, PENDING] : [COMMITTED, PENDING]
+  return {
+    committed: new LineString(coordinates.slice(0, pointer)),
+    pending: new LineString(coordinates.slice(pointer - 1)),
+  }
+}
+
+function sketched(styles) {
+  const fills = styles
+    .filter((style) => style.getFill())
+    .map((style) => new Style({ geometry: style.getGeometry(), fill: style.getFill() }))
+  const stroke = styles.find((style) => style.getStroke())?.getStroke()
+  if (!stroke) return fills
+  const dashed = stroke.clone()
+  dashed.setLineDash([5, 5])
+  return [
+    ...fills,
+    new Style({
+      geometry: (olFeature) => splitAtPointer(olFeature.getGeometry()).committed,
+      stroke,
+    }),
+    new Style({
+      geometry: (olFeature) => splitAtPointer(olFeature.getGeometry()).pending,
+      stroke: dashed,
+    }),
+  ]
+}
+
+function styleOf(olFeature) {
+  const { base, measureColor } = olFeature.umapStyles
+  return { style: base, color: measureColor }
 }
 
 // A polygon ring repeats its first point to close itself (eg. a triangle has 4).
@@ -183,14 +204,13 @@ export default class Editor {
 
   // Besides the drawn geometry, Draw renders the pointer as a point, and a polygon
   // also as a line.
-  drawingStyle(type) {
-    return (feature) => {
-      const geometry = feature.getGeometry()
-      const sketchType = geometry.getType()
+  drawingStyle(type, { style, color }) {
+    const drawn = type === 'Point' ? style : sketched(style)
+    return (olFeature) => {
+      const sketchType = olFeature.getGeometry().getType()
       if (sketchType !== type) return sketchType === 'Point' ? [POINTER] : []
-      const styles = type === 'Point' ? [POINTER] : sketched(geometry)
-      if (this.proxy.measuring) styles.push(...measured(feature, COLOR))
-      return styles
+      if (this.proxy.measuring) return [...drawn, ...measured(olFeature, color)]
+      return drawn
     }
   }
 
@@ -219,9 +239,12 @@ export default class Editor {
     else if (finished) route.edit()
   }
 
-  async startHole({ featureId, sourceId }) {
-    const olFeature = this.proxy.sources[sourceId].getFeatureById(featureId)
-    const drawHole = new DrawHole(this.map, olFeature, this.drawingStyle('Polygon'))
+  async startHole(olFeature) {
+    const drawHole = new DrawHole(
+      this.map,
+      olFeature,
+      this.drawingStyle('Polygon', styleOf(olFeature))
+    )
     const promise = drawHole.start()
     this.activeDrawing = drawHole.draw
     promise.then((geometry) => {
@@ -230,12 +253,14 @@ export default class Editor {
     })
   }
 
-  async startShape({ featureId, sourceId }) {
+  async startShape(olFeature, type) {
     if (this.activeDrawing) return
     this.proxy.focus()
-    const olFeature = this.proxy.sources[sourceId].getFeatureById(featureId)
-    const type = olFeature.getGeometry().getType().replace('Multi', '')
-    const draw = new Draw({ type, stopClick: true, style: this.drawingStyle(type) })
+    const draw = new Draw({
+      type,
+      stopClick: true,
+      style: this.drawingStyle(type, styleOf(olFeature)),
+    })
     this.activeDrawing = draw
     this.map.addInteraction(draw)
     this._moveSnapToTop()
@@ -247,11 +272,15 @@ export default class Editor {
     draw.on('drawabort', () => this.endDrawing())
   }
 
-  async startDrawing(type) {
+  async startDrawing(type, styles) {
     if (this.activeDrawing) return
     // Allow for Escape to be catched by the app listener.
     this.proxy.focus()
-    const draw = new Draw({ type, stopClick: true, style: this.drawingStyle(type) })
+    const draw = new Draw({
+      type,
+      stopClick: true,
+      style: this.drawingStyle(type, styles),
+    })
     this.activeDrawing = draw
     this.map.addInteraction(draw)
     this._moveSnapToTop()
@@ -277,8 +306,7 @@ export default class Editor {
     return handle?.getGeometry().getCoordinates()
   }
 
-  async startContinueLine({ featureId, sourceId, index, atStart }) {
-    const olFeature = this.proxy.sources[sourceId].getFeatureById(featureId)
+  async startContinueLine(olFeature, index, atStart) {
     this.proxy.edited.remove(olFeature)
     this.proxy.restyle([olFeature])
     const continueLine = new ContinueLine(
@@ -286,7 +314,7 @@ export default class Editor {
       olFeature,
       index,
       atStart,
-      this.drawingStyle('LineString')
+      this.drawingStyle('LineString', styleOf(olFeature))
     )
     const promise = continueLine.start()
     this.activeDrawing = continueLine.draw

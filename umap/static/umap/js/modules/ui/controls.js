@@ -133,8 +133,8 @@ export class MeasureControl extends MoreableControl {
     toggle.addEventListener('click', (event) => {
       event.preventDefault()
       event.stopPropagation()
-      this.app.mapProxy.measuring = !this.app.mapProxy.measuring
-      toggle.setAttribute('aria-pressed', String(this.app.mapProxy.measuring))
+      this.app.measuring = !this.app.measuring
+      toggle.setAttribute('aria-pressed', String(this.app.measuring))
     })
     return container
   }

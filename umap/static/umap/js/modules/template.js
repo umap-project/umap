@@ -167,7 +167,7 @@ class OSM extends PopupTemplate {
     <h3 class="popup-title" style="background-color: ${color};">
       <span data-ref="iconContainer"></span> ${this.getName(feature)}
     </h3>`)
-    const iconUrl = feature.getDynamicOption('iconUrl')
+    const iconUrl = feature.getDynamicProperty('iconUrl')
     const icon = Icon.makeElement(iconUrl, iconContainer)
     icon.classList.add('icon')
     Icon.setContrast(icon, title, iconUrl, color)

@@ -1147,6 +1147,12 @@ export class DataLayer {
     if (Schema.isValidValue(value, key)) return value
   }
 
+  // Variables refer to the properties of a feature: only their static fallback
+  // resolves at the layer level.
+  getDynamicProperty(key) {
+    return Schema.resolveVariables(this.getProperty(key), key, {})
+  }
+
   getProperty(key, feature) {
     if (this.computed?.properties?.[feature?.id]?.[key] !== undefined) {
       return this.computed.properties[feature.id][key]

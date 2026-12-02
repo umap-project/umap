@@ -1,5 +1,6 @@
 import { Alert, AlertCreation } from '../components/alerts/alert.js'
 import * as Clipboard from './clipboard.js'
+import { FEATURE_CLASSES } from './data/features.js'
 import { Fields } from './data/fields.js'
 import { DataLayer } from './data/layer.js'
 import * as DOMUtils from './domutils.js'
@@ -33,6 +34,7 @@ window.U = {}
 export default class App extends Utils.WithEvents {
   constructor(element, geojson) {
     super()
+    this._measuring = false
     // We need to call async function in the init process,
     // the init itself does not need to be awaited, but some calls
     // in the process must be blocker
@@ -256,6 +258,16 @@ export default class App extends Utils.WithEvents {
     document.body.classList.toggle('umap-edit-enabled', value)
   }
 
+  get measuring() {
+    return this._measuring
+  }
+
+  set measuring(state) {
+    this._measuring = state
+    if (state) this.shownFeature?.closePopup()
+    this.fire('measure:toggle', { measuring: state })
+  }
+
   get modifiedAt() {
     return this._modifiedAt
   }
@@ -463,17 +475,17 @@ export default class App extends Utils.WithEvents {
           {
             title: this.help.displayLabel('DRAW_MARKER', false),
             icon: 'icon-marker',
-            action: () => this.startDrawing('marker'),
+            action: () => this.startDrawing('Point'),
           },
           {
             title: this.help.displayLabel('DRAW_LINE', false),
             icon: 'icon-polyline',
-            action: () => this.startDrawing('linestring'),
+            action: () => this.startDrawing('LineString'),
           },
           {
             title: this.help.displayLabel('DRAW_POLYGON', false),
             icon: 'icon-polygon',
-            action: () => this.startDrawing('polygon'),
+            action: () => this.startDrawing('Polygon'),
           },
         ],
       })
@@ -560,8 +572,14 @@ export default class App extends Utils.WithEvents {
     this.controlManager.controls.search?.onClick()
   }
 
-  startDrawing(type) {
-    this.fire(`draw:${type}`)
+  async startDrawing(type) {
+    const datalayer = await this.defaultEditDataLayer()
+    const style = FEATURE_CLASSES[type].getStyle(datalayer)
+    this.fire('draw:start', { type, style })
+  }
+
+  startRoute() {
+    this.fire('draw:route')
   }
 
   hasEditMode() {
@@ -673,15 +691,15 @@ export default class App extends Utils.WithEvents {
       },
       'Ctrl+m': {
         if: () => this.editEnabled,
-        do: () => this.startDrawing('marker'),
+        do: () => this.startDrawing('Point'),
       },
       'Ctrl+p': {
         if: () => this.editEnabled,
-        do: () => this.startDrawing('polygon'),
+        do: () => this.startDrawing('Polygon'),
       },
       'Ctrl+l': {
         if: () => this.editEnabled,
-        do: () => this.startDrawing('linestring'),
+        do: () => this.startDrawing('LineString'),
       },
       'Ctrl+i': {
         if: () => this.editEnabled,

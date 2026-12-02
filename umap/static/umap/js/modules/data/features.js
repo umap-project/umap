@@ -11,13 +11,62 @@ import * as TextUtils from '../textutils.js'
 import * as Utils from '../utils.js'
 
 class Feature {
+  static staticOptions = {}
+  static styleProperties = [
+    'color',
+    'opacity',
+    'stroke',
+    'weight',
+    'fill',
+    'fillColor',
+    'fillOpacity',
+    'dashArray',
+    'interactive',
+    'shape',
+    'radius',
+    'iconClass',
+    'iconUrl',
+    'iconOpacity',
+    'iconSize',
+  ]
+  static textPlacement = 'point'
+
+  static textStroke() {
+    return '#fff'
+  }
+
+  // The source is a feature, or a datalayer for a feature yet to be drawn.
+  static getStyle(source) {
+    const style = {}
+    for (const key of this.styleProperties) {
+      style[key] = this.staticOptions[key] ?? source.getDynamicProperty(key)
+    }
+    const text = source.getDynamicProperty('textPath')
+    if (text) {
+      const color =
+        source.getProperty('textPathColor') || source.getDynamicProperty('color')
+      style.textPath = {
+        text,
+        repeat: source.getProperty('textPathRepeat'),
+        offset: source.getProperty('textPathOffset') || undefined,
+        align: source.getProperty('textPathPosition'),
+        placement: source.getProperty('textPathPlacement') || this.textPlacement,
+        fill: color,
+        stroke: this.textStroke(color),
+        opacity: source.getDynamicProperty('opacity'),
+        rotate: source.getProperty('textPathRotate'),
+        fontSize: source.getProperty('textPathSize'),
+      }
+    }
+    return style
+  }
+
   constructor(app, datalayer, geojson = {}, id = null) {
     this.app = app
 
     // DataLayer the feature belongs to
     this.datalayer = datalayer
     this.properties = { _umap_options: {}, ...(geojson.properties || {}) }
-    this.staticOptions = {}
 
     if (geojson.coordinates) {
       geojson = { geometry: geojson }
@@ -103,7 +152,7 @@ class Feature {
   }
 
   getClassName() {
-    return this.staticOptions.className
+    return this.constructor.staticOptions.className
   }
 
   getUniqueClassName() {
@@ -111,11 +160,11 @@ class Feature {
   }
 
   getMainColor() {
-    return this.staticOptions.mainColor
+    return this.constructor.staticOptions.mainColor
   }
 
   getPreviewColor() {
-    return this.getDynamicOption(this.getMainColor())
+    return this.getDynamicProperty(this.getMainColor())
   }
 
   getJournalMetadata() {
@@ -208,6 +257,7 @@ class Feature {
   }
 
   openPopup({ center } = {}) {
+    if (this.app.measuring) return
     this.buildCard().then((element) => {
       this.app.shownFeature = this
       const popupShape = this.getOption('popupShape')
@@ -463,28 +513,31 @@ class Feature {
     datalayer.redraw()
   }
 
-  getOption(option, fallback) {
+  getOption(key, fallback) {
+    return this.getProperty(key, fallback)
+  }
+
+  getProperty(key, fallback) {
     let value = fallback
-    if (typeof this.staticOptions[option] !== 'undefined') {
-      value = this.staticOptions[option]
-    } else if (Schema.isValidValue(this.properties._umap_options[option], option)) {
-      value = this.properties._umap_options[option]
+    const { staticOptions } = this.constructor
+    if (typeof staticOptions[key] !== 'undefined') {
+      value = staticOptions[key]
+    } else if (Schema.isValidValue(this.properties._umap_options[key], key)) {
+      value = this.properties._umap_options[key]
     } else if (this.datalayer) {
-      value = this.datalayer.getProperty(option, this)
+      value = this.datalayer.getProperty(key, this)
     } else {
-      value = this.app.getProperty(option)
+      value = this.app.getProperty(key)
     }
     return value
   }
 
-  getDynamicOption(key, fallback) {
-    let value = this.getOption(key, fallback)
-    // There is a variable inside.
-    if (Utils.hasVar(value)) {
-      value = Utils.greedyTemplate(value, this.properties, true)
-      if (Utils.hasVar(value)) value = Schema.SCHEMA[key]?.default
-    }
-    return value
+  getDynamicProperty(key, fallback) {
+    return Schema.resolveVariables(
+      this.getProperty(key, fallback),
+      key,
+      this.properties
+    )
   }
 
   zoomTo({ easing, latlng, callback } = {}) {
@@ -546,56 +599,10 @@ class Feature {
     return geojson
   }
 
-  getStyleProperties() {
-    return [
-      'color',
-      'opacity',
-      'stroke',
-      'weight',
-      'fill',
-      'fillColor',
-      'fillOpacity',
-      'dashArray',
-      'interactive',
-      'shape',
-      'radius',
-      'iconClass',
-      'iconUrl',
-      'iconOpacity',
-      'iconSize',
-    ]
-  }
-
-  getRenderProperties() {
-    const style = {}
-    for (const option of this.getStyleProperties()) {
-      style[option] = this.getDynamicOption(option)
-    }
-    const defaultPlacement = this instanceof LineString ? 'line' : 'point'
-    const text = this.getDynamicOption('textPath')
-    if (text) {
-      const color = this.getOption('textPathColor') || this.getDynamicOption('color')
-      const textPath = {
-        text,
-        repeat: this.getOption('textPathRepeat'),
-        offset: this.getOption('textPathOffset') || undefined,
-        align: this.getOption('textPathPosition'),
-        placement: this.getOption('textPathPlacement') || defaultPlacement,
-        fill: color,
-        stroke: this instanceof Path ? DOMUtils.blackOrWhite(color) : '#fff',
-        opacity: this.getDynamicOption('opacity'),
-        rotate: this.getOption('textPathRotate'),
-        fontSize: this.getOption('textPathSize'),
-      }
-      style.textPath = textPath
-    }
-    return style
-  }
-
   toRenderer() {
     const geojson = this.toGeoJSON()
     geojson.id = this.id
-    geojson.style = this.getRenderProperties()
+    geojson.style = this.constructor.getStyle(this)
     geojson.highlight = {
       opacity: 1,
       fillOpacity: Math.sqrt(geojson.style.fillOpacity ?? 1),
@@ -820,12 +827,9 @@ class Feature {
 }
 
 export class Point extends Feature {
-  constructor(app, datalayer, geojson, id) {
-    super(app, datalayer, geojson, id)
-    this.staticOptions = {
-      mainColor: 'color',
-      className: 'marker',
-    }
+  static staticOptions = {
+    mainColor: 'color',
+    className: 'marker',
   }
 
   get center() {
@@ -878,6 +882,10 @@ export class Point extends Feature {
 }
 
 class Path extends Feature {
+  static textStroke(color) {
+    return DOMUtils.blackOrWhite(color)
+  }
+
   hasGeom() {
     return !this.isEmpty()
   }
@@ -1028,15 +1036,13 @@ class Path extends Feature {
 }
 
 export class LineString extends Path {
-  constructor(app, datalayer, geojson, id) {
-    super(app, datalayer, geojson, id)
-    this.staticOptions = {
-      stroke: true,
-      fill: false,
-      mainColor: 'color',
-      className: 'polyline',
-    }
+  static staticOptions = {
+    stroke: true,
+    fill: false,
+    mainColor: 'color',
+    className: 'polyline',
   }
+  static textPlacement = 'line'
 
   get measure() {
     return TextUtils.readableDistance(
@@ -1419,13 +1425,11 @@ export class LineString extends Path {
 }
 
 export class Polygon extends Path {
-  constructor(app, datalayer, geojson, id) {
-    super(app, datalayer, geojson, id)
-    this.staticOptions = {
-      mainColor: 'fillColor',
-      className: 'polygon',
-    }
+  static staticOptions = {
+    mainColor: 'fillColor',
+    className: 'polygon',
   }
+  static styleProperties = [...super.styleProperties, 'mask']
 
   get measure() {
     return TextUtils.readableArea(GeoUtils.area(this.geometry))
@@ -1437,10 +1441,6 @@ export class Polygon extends Path {
 
   isEmpty() {
     return !this.coordinates.length || !this.coordinates[0].length
-  }
-
-  getStyleProperties() {
-    return [...super.getStyleProperties(), 'mask']
   }
 
   isSameClass(other) {
@@ -1461,9 +1461,9 @@ export class Polygon extends Path {
   getPreviewColor() {
     // If user set a fillColor, use it, otherwise default to color
     // which is usually the only one set
-    const color = this.getDynamicOption(this.staticOptions.mainColor)
+    const color = this.getDynamicProperty(this.getMainColor())
     if (color && color !== Schema.SCHEMA.color.default) return color
-    return this.getDynamicOption('color')
+    return this.getDynamicProperty('color')
   }
 
   getInteractionOptions() {
@@ -1557,3 +1557,5 @@ export class Polygon extends Path {
     })
   }
 }
+
+export const FEATURE_CLASSES = { Point, LineString, Polygon }

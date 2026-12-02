@@ -150,25 +150,35 @@ export class OLProxy {
     }
   }
 
+  async startDrawing({ type, style }) {
+    const geojson = { type: 'Feature', geometry: { type }, style }
+    await this.editor?.startDrawing(type, this.style(geojson))
+  }
+
+  async startHole({ featureId, sourceId }) {
+    const olFeature = this.sources[sourceId].getFeatureById(featureId)
+    await this.editor?.startHole(olFeature)
+  }
+
+  async startShape({ featureId, sourceId }) {
+    const olFeature = this.sources[sourceId].getFeatureById(featureId)
+    const type = olFeature.getGeometry().getType().replace('Multi', '')
+    await this.editor?.startShape(olFeature, type)
+  }
+
+  async startContinueLine({ featureId, sourceId, index, atStart }) {
+    const olFeature = this.sources[sourceId].getFeatureById(featureId)
+    await this.editor?.startContinueLine(olFeature, index, atStart)
+  }
+
   proxyOutgoingEvents() {
     this.app.on('map:resize', () => this.map.updateSize())
-    this.app.on('draw:marker', async () => await this.editor?.startDrawing('Point'))
-    this.app.on(
-      'draw:linestring',
-      async () => await this.editor?.startDrawing('LineString')
-    )
-    this.app.on('draw:polygon', async () => await this.editor?.startDrawing('Polygon'))
-    this.app.on(
-      'draw:hole',
-      async (event) => await this.editor?.startHole(event.detail)
-    )
-    this.app.on(
-      'draw:shape',
-      async (event) => await this.editor?.startShape(event.detail)
-    )
+    this.app.on('draw:start', async (event) => await this.startDrawing(event.detail))
+    this.app.on('draw:hole', async (event) => await this.startHole(event.detail))
+    this.app.on('draw:shape', async (event) => await this.startShape(event.detail))
     this.app.on(
       'draw:continueline',
-      async (event) => await this.editor?.startContinueLine(event.detail)
+      async (event) => await this.startContinueLine(event.detail)
     )
     this.app.on('draw:route', async () => await this.editor?.startRoute())
     this.app.on('map:view:set', (event) => {
@@ -178,6 +188,9 @@ export class OLProxy {
     this.app.on('map:view:fit', (event) => {
       const { easing, zoom, bounds, callback } = event.detail
       this.setView({ bounds, zoom, easing, callback })
+    })
+    this.app.on('measure:toggle', (event) => {
+      this.measuring = event.detail.measuring
     })
     this.app.on('popup:show', (event) => {
       const { sourceId, id, content, center, mode } = event.detail
