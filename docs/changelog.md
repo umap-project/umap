@@ -1,5 +1,27 @@
 # Changelog
 
+## 4.0.0-alpha-1 - 2026-12-02
+
+* rework selection and distinguish between edit selection and normal selection by @yohanboniface in #3560
+* rework keyboards shortcuts and mouse combinations by @yohanboniface in #3561
+* allow to download a single feature as GPX by @yohanboniface in #3532
+* bottom bar was missing map name at load or after activating it by @yohanboniface in #3526
+* increase hit tolerance by @yohanboniface in #3533
+* honour opacity for icons by @yohanboniface in #3536
+* Add an AGENTS.md file with explicit instructions by @davidbgk in #3557
+* fix broken "continue line" + add back backward continue by @yohanboniface in #3562
+* Show specific errors for CSV imports without features by @pavog in #3554
+* Fix JSDoc in engine.js, hlc.js, utils.js by @pavog in #3565
+* rework draw and measure code by @yohanboniface in #3575
+* add in Dokku doc command to increase upload size by @yohanboniface in #3529
+* Remove dead umap.controls.js (Leaflet leftover) by @pavog in #3564
+* update db service in docker compose example by @pavog in #3555
+* add Cloudron deployment page by @wazolab in #3546
+
+### New Contributors
+* @pavog made their first contribution in #3555
+* @wazolab made their first contribution in #3546
+
 ## 4.0.0-alpha-0 - 2026-10-29
 
 This version is about switching from Leaflet to OpenLayers as rendering engine.
