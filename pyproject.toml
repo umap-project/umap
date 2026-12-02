@@ -78,7 +78,7 @@ s3 = [
   "django-storages[s3]==1.14.6",
 ]
 sync = [
-  "uvicorn==0.52.3",
+  "uvicorn==0.54.0",
   "pydantic==2.14.2",
   "redis==8.1.0",
   "websockets==17.1",
