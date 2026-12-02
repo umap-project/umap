@@ -80,6 +80,16 @@ export class OLProxy {
       target: element,
       controls: [],
     })
+    // Shares the selected features: measures follow them as they are selected,
+    // unselected or modified.
+    this.measureLayer = new VectorLayer({
+      source: new VectorSource({ features: this.selected }),
+      style: (olFeature) => measured(olFeature, olFeature.umapStyles.color),
+      declutter: true,
+      visible: this.app.measuring,
+      zIndex: Number.POSITIVE_INFINITY,
+    })
+    this.map.addLayer(this.measureLayer)
     this.mouseWheelZoom = this.map
       .getInteractions()
       .getArray()
@@ -188,7 +198,7 @@ export class OLProxy {
       this.setView({ bounds, zoom, easing, callback })
     })
     this.app.on('measure:toggle', (event) => {
-      this.restyle(this.selected.getArray())
+      this.measureLayer.setVisible(event.detail.measuring)
     })
     this.app.on('popup:show', (event) => {
       const { sourceId, id, content, center, mode } = event.detail
@@ -228,23 +238,12 @@ export class OLProxy {
     return this.view.getZoom()
   }
 
-  get resolution() {
-    return this.view.getResolution()
-  }
-
   get bounds() {
     return fromOLExtent(this.view.calculateExtent())
   }
 
   get center() {
     return toLonLat(this.view.getCenter())
-  }
-
-  // Measures follow the geometry while it is being modified.
-  measures(olFeature) {
-    return this.app.measuring && this.isHighlighted(olFeature)
-      ? measured(olFeature, olFeature.umapStyles.color)
-      : []
   }
 
   getBoundsZoom(bounds) {
@@ -663,10 +662,7 @@ export class OLProxy {
     } else {
       layers.point = new VectorLayer({
         source,
-        style: (feature) =>
-          isPoint(feature)
-            ? [].concat(feature.umapStyles.current, this.measures(feature))
-            : null,
+        style: (feature) => (isPoint(feature) ? feature.umapStyles.current : null),
         zIndexOffset: POINT_ZINDEX_OFFSET,
         editable: true,
       })
@@ -676,7 +672,7 @@ export class OLProxy {
         style: (feature) => {
           const { current, texts } = feature.umapStyles
           if (isPoint(feature)) return texts
-          return [].concat(current, texts, this.measures(feature))
+          return [].concat(current, texts)
         },
         editable: true,
       })

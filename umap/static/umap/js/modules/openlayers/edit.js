@@ -202,6 +202,7 @@ export default class Editor {
         radius: 5,
         stroke: new Stroke({ color }),
         fill: new Fill({ color: rgba(color, 0.2) }),
+        declutterMode: 'none',
       }),
     })
     return (olFeature) => {
@@ -259,6 +260,7 @@ export default class Editor {
       stopClick: true,
       style: this.drawingStyle(type, styleOf(olFeature)),
     })
+    draw.getOverlay().setDeclutter(true)
     this.activeDrawing = draw
     this.map.addInteraction(draw)
     this._moveSnapToTop()
@@ -279,6 +281,7 @@ export default class Editor {
       stopClick: true,
       style: this.drawingStyle(type, styles),
     })
+    draw.getOverlay().setDeclutter(true)
     this.activeDrawing = draw
     this.map.addInteraction(draw)
     this._moveSnapToTop()

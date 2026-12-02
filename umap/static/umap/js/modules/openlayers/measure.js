@@ -9,7 +9,11 @@ import * as DOMUtils from '../domutils.js'
 import * as TextUtils from '../textutils.js'
 import { FONT_FAMILY, rgba } from './utils.js'
 
-// Labels go over the feature they measure, whatever its own z-index.
+
+// Do not show measure for lines too complex.
+const MAX_MEASURE_SEGMENTS = 20
+
+// Totals always show; segment labels give way to them and to each other.
 class Labels {
   constructor(color) {
     this.text = new Fill({ color: DOMUtils.blackOrWhite(color) })
@@ -24,8 +28,8 @@ class Labels {
           padding: [3, 3, 3, 3],
           textBaseline,
           offsetY,
+          declutterMode: 'obstacle',
         }),
-        zIndex: Number.POSITIVE_INFINITY,
       })
     this.above = total('bottom', -6)
     this.center = total('middle', 0)
@@ -43,7 +47,6 @@ class Labels {
         textBaseline: 'bottom',
         offsetY: -2,
       }),
-      zIndex: Number.POSITIVE_INFINITY,
     })
     return this.segments[index]
   }
@@ -80,6 +83,7 @@ function segments(coordinates) {
 }
 
 function lineMeasures(geometry, lines) {
+  const complexPath = geometry.getCoordinates().length > MAX_MEASURE_SEGMENTS
   const length = getLength(geometry)
   return {
     total: length && {
@@ -87,11 +91,12 @@ function lineMeasures(geometry, lines) {
       text: TextUtils.readableDistance(length),
       placement: 'above',
     },
-    segments: lines.flatMap(segments),
+    segments: complexPath ? [] : lines.flatMap(segments),
   }
 }
 
 function areaMeasures(geometry, rings, interior) {
+  const complexPath = geometry.getCoordinates().length > MAX_MEASURE_SEGMENTS
   const area = getArea(geometry)
   return {
     total: area && {
@@ -99,7 +104,7 @@ function areaMeasures(geometry, rings, interior) {
       text: TextUtils.readableArea(area),
       placement: 'center',
     },
-    segments: rings.flatMap(segments),
+    segments: complexPath ? [] : rings.flatMap(segments),
   }
 }
 
