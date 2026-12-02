@@ -125,29 +125,18 @@ export class MeasureControl extends MoreableControl {
   static position = 'topleft'
 
   render() {
-    const [form, { toggle }] = Utils.loadTemplateWithRefs(`
-      <form class="umap-control umap-control-measure">
-        <a class="umap-control-measure-toggle" href="#" role="button" title="${translate('Measure')}" data-ref="toggle"></a>
-        <input type="radio" id="distance" name="type" value="LineString" checked>
-        <label for="distance" title="${translate('Measure distances')}"><i class="icon icon-16 icon-polyline"></i><span class="sr-only">${translate('Measure distances')}</span></label>
-        <input type="radio" id="area" name="type" value="Polygon">
-        <label for="area" title="${translate('Measure areas')}">
-          <i class="icon icon-16 icon-polygon"></i><span class="sr-only">${translate('Measure areas')}</span>
-        </label>
-      </form>
+    const [container, { toggle }] = Utils.loadTemplateWithRefs(`
+      <div class="umap-control umap-control-measure">
+        <a class="umap-control-measure-toggle" href="#" role="button" aria-pressed="false" title="${translate('Display measures of selected features')}" data-ref="toggle"></a>
+      </div>
     `)
     toggle.addEventListener('click', (event) => {
       event.preventDefault()
       event.stopPropagation()
-      form.classList.toggle('on')
-      const data = new FormData(form)
-      this.app.mapProxy.toggleMeasure(data.get('type'))
+      this.app.measuring = !this.app.measuring
+      toggle.setAttribute('aria-pressed', String(this.app.measuring))
     })
-    form.addEventListener('change', (event) => {
-      const data = new FormData(form)
-      this.app.mapProxy.toggleMeasure(data.get('type'))
-    })
-    return form
+    return container
   }
 }
 

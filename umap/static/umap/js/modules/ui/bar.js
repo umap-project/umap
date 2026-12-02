@@ -356,13 +356,13 @@ export class EditBar extends WithTemplate {
   setup() {
     this.parent.appendChild(this.element)
     DOMUtils.disableClickPropagation(this.element)
-    this.addDrawListener('marker', () => this.app.startDrawing('marker'))
-    this.addDrawListener('linestring', () => this.app.startDrawing('linestring'))
+    this.addDrawListener('marker', () => this.app.startDrawing('Point'))
+    this.addDrawListener('linestring', () => this.app.startDrawing('LineString'))
     const addShape = () => this.app.selection.features[0].startShape()
     this.addDrawListener('multiline', addShape)
-    this.addDrawListener('polygon', () => this.app.startDrawing('polygon'))
+    this.addDrawListener('polygon', () => this.app.startDrawing('Polygon'))
     this.addDrawListener('multipolygon', addShape)
-    this.addDrawListener('route', () => this.app.startDrawing('route'))
+    this.addDrawListener('route', () => this.app.startRoute())
     this.addClickListener('caption', () => this.app.editCaption())
     this.addClickListener('import', () => this.app.openImporter())
     this.addClickListener('templates', () => {

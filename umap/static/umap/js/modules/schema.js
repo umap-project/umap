@@ -1,4 +1,5 @@
 import { translate } from './i18n.js'
+import { greedyTemplate, hasVar } from './utils.js'
 
 /**
  * This SCHEMA defines metadata about properties.
@@ -747,4 +748,11 @@ export function isValidValue(value, field, schema) {
     return value?.constructor === type
   }
   return true
+}
+
+// A variable left unresolved gives the default value of the field.
+export function resolveVariables(str, field, data) {
+  if (!hasVar(str)) return str
+  const resolved = greedyTemplate(str, data, true)
+  return hasVar(resolved) ? SCHEMA[field]?.default : resolved
 }

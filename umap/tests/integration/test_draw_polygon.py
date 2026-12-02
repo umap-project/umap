@@ -33,6 +33,28 @@ def test_draw_polygon(page, live_server, tilelayer, assert_screenshot):
     expect(page.locator(".umap-browser .feature.polygon")).to_have_count(1)
 
 
+def test_can_measure_polygon(page, live_server, tilelayer, assert_screenshot):
+    page.goto(f"{live_server.url}/en/map/new/")
+    page.get_by_title("Draw a polygon").click()
+    map = page.locator("#map")
+    map.click(position={"x": 200, "y": 200})
+    map.click(position={"x": 400, "y": 200})
+    map.click(position={"x": 300, "y": 350})
+    map.click(position={"x": 300, "y": 350})
+    expect(page.locator(".umap-edit-bar .drawing-tool.on")).to_have_count(0)
+    page.keyboard.press("Escape")
+    map.click(position={"x": 300, "y": 250})
+    expect(page.locator(".umap-popup")).to_be_visible()
+
+    page.locator(".umap-control-more").click()
+    toggle = page.get_by_title("Display measures of selected features")
+    expect(toggle).to_have_attribute("aria-pressed", "false")
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".umap-popup")).to_be_hidden()
+    assert_screenshot(page, ui=False)
+
+
 def test_clicking_esc_should_finish_polygon(page, live_server, tilelayer):
     page.goto(f"{live_server.url}/en/map/new/")
 
