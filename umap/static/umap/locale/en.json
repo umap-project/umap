@@ -1,6 +1,4 @@
 {
-    "(area: {measure})": "(area: {measure})",
-    "(length: {measure})": "(length: {measure})",
     "# one hash for main heading": "# one hash for main heading",
     "## two hashes for second heading": "## two hashes for second heading",
     "### three hashes for third heading": "### three hashes for third heading",
@@ -51,11 +49,6 @@
     "Choropleth": "Choropleth",
     "Circle": "Circle",
     "clear": "clear",
-    "Click last point to finish shape": "Click last point to finish shape",
-    "Click to add a marker": "Click to add a marker",
-    "Click to continue drawing": "Click to continue drawing",
-    "Click to start drawing a line": "Click to start drawing a line",
-    "Click to start drawing a polygon": "Click to start drawing a polygon",
     "Clone of {name}": "Clone of {name}",
     "Clone this feature": "Clone this feature",
     "Clone this map": "Clone this map",
@@ -117,7 +110,6 @@
     "Draw a marker": "Draw a marker",
     "Draw a polygon": "Draw a polygon",
     "Draw a polyline": "Draw a polyline",
-    "Drawing": "Drawing",
     "Drop": "Drop",
     "Dynamic properties": "Dynamic properties",
     "Dynamic": "Dynamic",
@@ -304,7 +296,6 @@
     "TMS format": "TMS format",
     "To use if remote server doesn't allow cross domain (slower)": "To use if remote server doesn't allow cross domain (slower)",
     "To zoom": "To zoom",
-    "Toggle edit mode (⇧+Click)": "Toggle edit mode (⇧+Click)",
     "Toggle edit mode": "Toggle edit mode",
     "Transform to lines": "Transform to lines",
     "Transform to polygon": "Transform to polygon",
@@ -658,5 +649,9 @@
     "Click to continue drawing the line": "Click to continue drawing the line",
     "Click to start measuring": "Click to start measuring",
     "Measure": "Measure",
-    "Measure areas": "Measure areas"
+    "Measure areas": "Measure areas",
+    "Right-click to edit": "Right-click to edit",
+    "Delete feature": "Delete feature",
+    "Add a vertex": "Add a vertex",
+    "Download as GPX": "Download as GPX"
 }

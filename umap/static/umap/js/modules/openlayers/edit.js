@@ -1,4 +1,5 @@
 import { platformModifierKeyOnly, singleClick } from 'ol/events/condition.js'
+import LineString from 'ol/geom/LineString.js'
 import MultiLineString from 'ol/geom/MultiLineString.js'
 import MultiPolygon from 'ol/geom/MultiPolygon.js'
 import DoubleClickZoom from 'ol/interaction/DoubleClickZoom.js'
@@ -7,10 +8,43 @@ import Modify from 'ol/interaction/Modify.js'
 import Snap from 'ol/interaction/Snap.js'
 import Translate from 'ol/interaction/Translate.js'
 import { unByKey } from 'ol/Observable.js'
+import CircleStyle from 'ol/style/Circle.js'
+import Fill from 'ol/style/Fill.js'
+import Stroke from 'ol/style/Stroke.js'
+import Style from 'ol/style/Style.js'
 import ContinueLine from './continueline.js'
 import DrawHole from './hole.js'
+import { measured } from './measure.js'
 import DrawRoute from './route.js'
 import { targetFeature } from './utils.js'
+
+const COLOR = 'DodgerBlue'
+const TRANSLUCENT = new Fill({ color: 'rgba(255, 255, 255, 0.2)' })
+const POINTER = new Style({
+  image: new CircleStyle({
+    radius: 5,
+    stroke: new Stroke({ color: COLOR }),
+    fill: TRANSLUCENT,
+  }),
+})
+const FILL = new Style({ fill: TRANSLUCENT })
+const COMMITTED = new Style({ stroke: new Stroke({ color: COLOR, width: 3 }) })
+const PENDING = new Style({
+  stroke: new Stroke({ color: COLOR, lineDash: [5, 5], width: 3 }),
+})
+
+// Draw makes the pointer the last vertex of a line, and the one before the
+// closing vertex of a polygon ring.
+function sketched(geometry) {
+  const isPolygon = geometry.getType() === 'Polygon'
+  const coordinates = isPolygon
+    ? geometry.getCoordinates()[0]
+    : geometry.getCoordinates()
+  const pointer = coordinates.length - (isPolygon ? 2 : 1)
+  COMMITTED.setGeometry(new LineString(coordinates.slice(0, pointer)))
+  PENDING.setGeometry(new LineString(coordinates.slice(pointer - 1)))
+  return isPolygon ? [FILL, COMMITTED, PENDING] : [COMMITTED, PENDING]
+}
 
 // A polygon ring repeats its first point to close itself (eg. a triangle has 4).
 function isValidGeometry(geometry) {
@@ -147,6 +181,19 @@ export default class Editor {
     }
   }
 
+  // Besides the drawn geometry, Draw renders the pointer as a point, and a polygon
+  // also as a line.
+  drawingStyle(type) {
+    return (feature) => {
+      const geometry = feature.getGeometry()
+      const sketchType = geometry.getType()
+      if (sketchType !== type) return sketchType === 'Point' ? [POINTER] : []
+      const styles = type === 'Point' ? [POINTER] : sketched(geometry)
+      if (this.proxy.measuring) styles.push(...measured(feature, COLOR))
+      return styles
+    }
+  }
+
   // Snap stays on: drawing snaps to existing features too.
   pauseInteractions() {
     this.translate.setActive(false)
@@ -174,7 +221,7 @@ export default class Editor {
 
   async startHole({ featureId, sourceId }) {
     const olFeature = this.proxy.sources[sourceId].getFeatureById(featureId)
-    const drawHole = new DrawHole(this.map, olFeature)
+    const drawHole = new DrawHole(this.map, olFeature, this.drawingStyle('Polygon'))
     const promise = drawHole.start()
     this.activeDrawing = drawHole.draw
     promise.then((geometry) => {
@@ -188,7 +235,7 @@ export default class Editor {
     this.proxy.focus()
     const olFeature = this.proxy.sources[sourceId].getFeatureById(featureId)
     const type = olFeature.getGeometry().getType().replace('Multi', '')
-    const draw = new Draw({ type, stopClick: true })
+    const draw = new Draw({ type, stopClick: true, style: this.drawingStyle(type) })
     this.activeDrawing = draw
     this.map.addInteraction(draw)
     this._moveSnapToTop()
@@ -204,7 +251,7 @@ export default class Editor {
     if (this.activeDrawing) return
     // Allow for Escape to be catched by the app listener.
     this.proxy.focus()
-    const draw = new Draw({ type, stopClick: true })
+    const draw = new Draw({ type, stopClick: true, style: this.drawingStyle(type) })
     this.activeDrawing = draw
     this.map.addInteraction(draw)
     this._moveSnapToTop()
@@ -234,7 +281,13 @@ export default class Editor {
     const olFeature = this.proxy.sources[sourceId].getFeatureById(featureId)
     this.proxy.edited.remove(olFeature)
     this.proxy.restyle([olFeature])
-    const continueLine = new ContinueLine(this.map, olFeature, index, atStart)
+    const continueLine = new ContinueLine(
+      this.map,
+      olFeature,
+      index,
+      atStart,
+      this.drawingStyle('LineString')
+    )
     const promise = continueLine.start()
     this.activeDrawing = continueLine.draw
     this._moveSnapToTop()

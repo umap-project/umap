@@ -222,25 +222,9 @@
     background-image: url('./img/24.svg');
 }
 
-.umap-control-measure input[type=radio] {
-    display: none;
-}
-
-.umap-control-measure label {
-    display: none;
-    line-height: var(--control-size);
-    height: var(--control-size);
-    width: var(--control-size);
-    text-align: center;
-    cursor: pointer;
-}
-
-.umap-control-measure.on label {
-    display: inline-block;
-}
-
-.umap-control-measure input:checked+label {
-    background-color: var(--color-accent);
+.umap-control-measure a[aria-pressed=true] {
+    background-color: var(--color-veryLightGray);
+    box-shadow: inset 0 2px 4px var(--color-mediumGray);
 }
 
 .umap-controls>.display-on-more {

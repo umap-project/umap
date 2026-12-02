@@ -784,8 +784,7 @@ class Feature {
   closePopup() {
     if (this.getOption('popupShape') === 'Panel') {
       this.app.fire('panel:close', { id: this.id })
-    }
-    else this.app.fire('popup:close')
+    } else this.app.fire('popup:close')
   }
 
   makePreview(element) {
@@ -1203,7 +1202,8 @@ export class LineString extends Path {
     const lines = this.isMulti() ? this.coordinates : [this.coordinates]
     for (const [index, line] of lines.entries()) {
       if (GeoUtils.sameCoordinates(line[0], vertex)) return { index, atStart: true }
-      if (GeoUtils.sameCoordinates(line.at(-1), vertex)) return { index, atStart: false }
+      if (GeoUtils.sameCoordinates(line.at(-1), vertex))
+        return { index, atStart: false }
     }
   }
 

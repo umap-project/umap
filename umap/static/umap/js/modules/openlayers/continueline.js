@@ -3,11 +3,12 @@ import MultiLineString from 'ol/geom/MultiLineString.js'
 import Draw from 'ol/interaction/Draw.js'
 
 export default class ContinueLine {
-  constructor(map, feature, index, atStart) {
+  constructor(map, feature, index, atStart, style) {
     this.map = map
     this.feature = feature
     this.index = index
     this.atStart = atStart
+    this.style = style
   }
 
   start() {
@@ -19,7 +20,7 @@ export default class ContinueLine {
     // Draw#extend grows from the last vertex and wants a plain LineString; feed it
     // the ring, reversed when we continue from its first vertex.
     this.feature.setGeometry(new LineString(this.atStart ? [...ring].reverse() : ring))
-    this.draw = new Draw({ type: 'LineString', stopClick: true })
+    this.draw = new Draw({ type: 'LineString', stopClick: true, style: this.style })
     this.map.addInteraction(this.draw)
     this.draw.extend(this.feature)
     return new Promise((resolve) => {

@@ -37,6 +37,7 @@ import {
   writeFeature,
 } from './utils.js'
 import Tooltip from '../ui/tooltip.js'
+import { measured } from './measure.js'
 
 const POINT_ZINDEX_OFFSET = 10000
 const HIGHLIGHT_ZINDEX = 1e6
@@ -75,6 +76,7 @@ export class OLProxy {
     this.point = null
     this.selected = new Collection()
     this.edited = new Collection()
+    this._measuring = false
     this.map = new OLMap({
       target: element,
       controls: [],
@@ -225,6 +227,22 @@ export class OLProxy {
 
   get center() {
     return toLonLat(this.view.getCenter())
+  }
+
+  get measuring() {
+    return this._measuring
+  }
+
+  set measuring(state) {
+    this._measuring = state
+    this.restyle(this.selected.getArray())
+  }
+
+  // Measures follow the geometry while it is being modified.
+  measures(olFeature) {
+    return this.measuring && this.isHighlighted(olFeature)
+      ? measured(olFeature, olFeature.umapStyles.measureColor)
+      : []
   }
 
   getBoundsZoom(bounds) {
@@ -589,7 +607,6 @@ export class OLProxy {
     if (!id) return
     const uFeature = this.getFeatureById(id)
     if (!uFeature) return
-    if (this.map.measureTools?.enabled()) return
     if (altKeyOnly(event)) {
       uFeature.toggleEditing()
     } else if (altShiftKeysOnly(event)) {
@@ -644,8 +661,10 @@ export class OLProxy {
     } else {
       layers.point = new VectorLayer({
         source,
-        style: (feature, resolution) =>
-          isPoint(feature) ? feature.umapStyles.current : null,
+        style: (feature) =>
+          isPoint(feature)
+            ? [].concat(feature.umapStyles.current, this.measures(feature))
+            : null,
         zIndexOffset: POINT_ZINDEX_OFFSET,
         editable: true,
       })
@@ -655,7 +674,7 @@ export class OLProxy {
         style: (feature) => {
           const { current, texts } = feature.umapStyles
           if (isPoint(feature)) return texts
-          return [].concat(current, texts)
+          return [].concat(current, texts, this.measures(feature))
         },
         editable: true,
       })
@@ -709,11 +728,13 @@ export class OLProxy {
 
   applyGeojson(olFeature, geojson) {
     const base = this.style(geojson)
-    const highlight = this.style(geojson, true).style
+    const highlight = this.style(geojson, true)
     olFeature.umapStyles = {
       base: base.style,
-      highlight,
-      edit: [].concat(highlight, VERTEX_STYLE),
+      highlight: highlight.style,
+      edit: [].concat(highlight.style, VERTEX_STYLE),
+      // Measures show on highlighted features only.
+      measureColor: highlight.color,
       texts: base.texts,
       popupOffsetY: base.popupOffsetY,
     }
@@ -736,8 +757,10 @@ export class OLProxy {
 
   applyStyle(olFeature) {
     const styles = olFeature.umapStyles
-    if (this.edited.getArray().includes(olFeature)) styles.current = styles.edit
-    else if (this.isHighlighted(olFeature)) styles.current = styles.highlight
+    const isEdited = this.edited.getArray().includes(olFeature)
+    const isHighlighted = this.isHighlighted(olFeature)
+    if (isEdited) styles.current = styles.edit
+    else if (isHighlighted) styles.current = styles.highlight
     else styles.current = styles.base
   }
 
@@ -764,7 +787,12 @@ export class OLProxy {
       const icon = makeIcon(properties, zIndex)
       if (label) anchorLabel(label, icon.textAnchor, geojson.label.direction)
       if (textPath) anchorTextPath(textPath, icon.textAnchor, base.textPath.offset)
-      return { style: icon.style, texts, popupOffsetY: icon.popupOffsetY }
+      return {
+        style: icon.style,
+        texts,
+        popupOffsetY: icon.popupOffsetY,
+        color: properties.color,
+      }
     }
     for (const t of texts) {
       t.setGeometry((feature) => simplifyForText(feature.getGeometry(), this.zoom))
@@ -810,7 +838,7 @@ export class OLProxy {
     } else {
       style.push(new Style({ stroke, fill, zIndex }))
     }
-    return { style, texts, popupOffsetY: 0 }
+    return { style, texts, popupOffsetY: 0, color: properties.color }
   }
 
   get hasExtent() {
@@ -835,14 +863,6 @@ export class OLProxy {
   async toggleLocate() {
     const { toggle } = await import('./geolocation.js')
     await toggle(this.map, this.app)
-  }
-
-  async toggleMeasure(type) {
-    if (!this.measureTool) {
-      const { MeasureTool } = await import('./measure.js')
-      this.measureTool = new MeasureTool(this.map)
-    }
-    this.measureTool.toggle(type)
   }
 
   toggleTooltip(olFeature, originalEvent) {
