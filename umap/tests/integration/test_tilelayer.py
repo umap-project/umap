@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
@@ -6,8 +7,11 @@ from playwright.sync_api import expect
 from umap.models import TileLayer
 
 from ..base import TileLayerFactory
+from .helpers import TILE_HEADERS, colored_tile
 
 pytestmark = pytest.mark.django_db
+
+FIXTURES = Path(__file__).parent.parent / "fixtures"
 
 
 @pytest.fixture
@@ -142,6 +146,32 @@ def test_overlay_default_maxzoom_does_not_widen_base(
     expect(zoom_in).to_have_attribute("aria-disabled", "false")
     zoom_in.click()
     expect(zoom_in).to_have_attribute("aria-disabled", "true")
+
+
+def test_overlay_stays_above_base_layer_when_switching(
+    openmap, live_server, tilelayers, page, assert_screenshot
+):
+    openmap.settings["properties"]["overlay"] = {
+        "url_template": "https://overlay.example.org/{z}/{x}/{y}.png",
+        "attribution": "overlay",
+    }
+    openmap.save()
+    page.route(
+        re.compile(r"https://overlay.example.org/.*"),
+        lambda route: route.fulfill(path=FIXTURES / "grid_tile.png", **TILE_HEADERS),
+    )
+    page.route(
+        re.compile(r"https://[abc].tile.openstreetmap.fr/osmfr/.*"),
+        lambda route: route.fulfill(body=colored_tile("purple"), **TILE_HEADERS),
+    )
+    page.route(
+        re.compile(r"https://cartodb-basemaps-[abc].global.ssl.fastly.net/.*"),
+        lambda route: route.fulfill(body=colored_tile("orange"), **TILE_HEADERS),
+    )
+    page.goto(f"{live_server.url}{openmap.get_absolute_url()}?edit")
+    page.get_by_role("button", name="Change tilelayers").click()
+    page.locator("li").filter(has_text="Positron").get_by_text("Positron").click()
+    assert_screenshot(page, ui=False)
 
 
 def test_overlay_higher_maxzoom_is_clamped_to_base(

@@ -1,28 +1,15 @@
 import re
-from io import BytesIO
 from pathlib import Path
 
 import pytest
-from PIL import Image
 from playwright.sync_api import expect
 
 from umap.models import Map, TileLayer
 
 from ..base import DataLayerFactory
+from .helpers import TILE_HEADERS, colored_tile
 
 pytestmark = pytest.mark.django_db
-
-TILE_HEADERS = {
-    "content_type": "image/png",
-    "headers": {"Access-Control-Allow-Origin": "*"},
-}
-
-
-def colored_tile(color):
-    buffer = BytesIO()
-    Image.new("RGB", (256, 256), color).save(buffer, format="PNG")
-    return buffer.getvalue()
-
 
 DATALAYER_DATA = {
     "type": "FeatureCollection",
