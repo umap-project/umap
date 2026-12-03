@@ -1217,7 +1217,7 @@ export class DataLayer {
       return this.computed.properties[feature.id][key]
     }
     if (feature) {
-      const value = this.rules.getOption(key, feature)
+      const value = this.rules.getProperty(key, feature)
       if (value !== undefined) return value
     }
     if (this.getOwnProperty(key) !== undefined) {
@@ -1228,11 +1228,6 @@ export class DataLayer {
     }
     const parent = this.parent || this.app
     return parent.getProperty(key, feature)
-  }
-
-  getOption(key, feature) {
-    // TODO: remove when field.js does not call blindly obj.getOption anymore
-    return this.getProperty(key, feature)
   }
 
   async buildVersionsFieldset(container) {

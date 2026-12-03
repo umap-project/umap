@@ -348,7 +348,7 @@ export default class App extends Utils.WithEvents {
     // Other popup shapes coexist fine.
     const slug = this.searchParams.get('feature')
     const feature = slug ? this.featuresIndex[slug] : null
-    const featureOwnsPanel = feature?.getOption('popupShape') === 'Panel'
+    const featureOwnsPanel = feature?.getProperty('popupShape') === 'Panel'
     if (!featureOwnsPanel) {
       if (this.searchParams.has('share')) {
         this.loadShare().then((share) => share.open())
@@ -590,7 +590,7 @@ export default class App extends Utils.WithEvents {
   getProperty(key, feature) {
     let value
     if (feature) {
-      value = this.rules.getOption(key, feature)
+      value = this.rules.getProperty(key, feature)
       if (value !== undefined) return value
     }
     value = this.properties[key]
@@ -600,11 +600,6 @@ export default class App extends Utils.WithEvents {
 
   getColor() {
     return this.getProperty('color')
-  }
-
-  getOption(key, feature) {
-    // TODO: remove when field.js does not call blindly obj.getOption anymore
-    return this.getProperty(key, feature)
   }
 
   renderUrl(url) {
@@ -1168,7 +1163,7 @@ export default class App extends Utils.WithEvents {
           label: translate('Opacity'),
           // Without this, the field name ("opacity") collides with the
           // inheritable SCHEMA.opacity, so the initial value is read from
-          // app.getOption('opacity') instead of properties.overlay.opacity.
+          // app.getProperty('opacity') instead of properties.overlay.opacity.
           // TODO: remove me when schema is per-model instead of one global.
           inheritable: false,
         },
