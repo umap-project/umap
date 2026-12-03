@@ -7,7 +7,7 @@ from time import sleep
 import pytest
 from playwright.sync_api import expect
 
-from umap.models import DataLayer
+from umap.models import DataLayer, Map
 
 from .helpers import save_and_get_json
 
@@ -98,6 +98,34 @@ def test_umap_import_from_textarea(live_server, tilelayer, page, settings):
     with page.expect_response(re.compile(r".*/datalayer/create/.*")):
         page.get_by_role("button", name="Save").click()
     assert page.evaluate("U.MAP.properties.id")
+
+
+def test_umap_import_on_existing_map_saves_its_properties(live_server, page, openmap):
+    openmap.settings["properties"]["filters"] = [
+        {"fieldKey": "category", "widget": "Checkbox", "label": "Original"}
+    ]
+    openmap.save()
+    page.goto(f"{live_server.url}{openmap.get_absolute_url()}?edit")
+    page.get_by_title("Import data").click()
+    page.wait_for_timeout(PANEL_ANIMATION_TIME)
+    imported = {
+        "type": "umap",
+        "properties": {
+            "filters": [
+                {"fieldKey": "category", "widget": "Checkbox", "label": "Modified"}
+            ]
+        },
+        "layers": [{"type": "FeatureCollection", "features": [], "properties": {}}],
+    }
+    page.locator(".umap-import textarea").fill(json.dumps(imported))
+    page.locator('select[name="format"]').select_option("umap")
+    page.get_by_role("button", name="Import data", exact=True).click()
+    page.get_by_role("button", name="Save").click()
+    expect(page.get_by_role("button", name="View", exact=True)).to_be_enabled()
+    saved = Map.objects.get(pk=openmap.pk)
+    assert saved.settings["properties"]["filters"] == [
+        {"fieldKey": "category", "widget": "Checkbox", "label": "Modified"}
+    ]
 
 
 def test_import_geojson_from_textarea(tilelayer, live_server, page):
