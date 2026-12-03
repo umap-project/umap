@@ -35,7 +35,7 @@ class PopupTemplate {
   renderTitle(feature) {}
 
   toHTML(feature, template) {
-    const target = feature.getOption('outlinkTarget')
+    const target = feature.getProperty('outlinkTarget')
     const properties = feature.extendedProperties()
     // Resolve properties inside description
     properties.description = Utils.greedyTemplate(
@@ -48,7 +48,7 @@ class PopupTemplate {
   }
 
   renderBody(feature) {
-    const template = feature.getOption('popupContentTemplate')
+    const template = feature.getProperty('popupContentTemplate')
     return Utils.loadTemplate(
       `<div class="text">${this.toHTML(feature, template)}</div>`
     )

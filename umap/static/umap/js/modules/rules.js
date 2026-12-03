@@ -90,8 +90,8 @@ class Rule {
     return this.operator(this.expected, this.cast(props[this.field.key]))
   }
 
-  getOption(option) {
-    return this.properties[option]
+  getProperty(key) {
+    return this.properties[key]
   }
 
   async edit() {
@@ -331,7 +331,7 @@ export default class Rules {
     })
   }
 
-  getOption(key, feature) {
+  getProperty(key, feature) {
     for (const rule of this.rules) {
       if (rule.match(feature.properties)) {
         const value = rule.properties[key]

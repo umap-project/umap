@@ -223,7 +223,7 @@ class Feature {
 
   async buildCard() {
     const container = document.createElement('div')
-    const name = this.getOption('popupTemplate')
+    const name = this.getProperty('popupTemplate')
     const { default: loadTemplate } = await import('../template.js')
     const content = await loadTemplate(name, this, container)
     const elements = container.querySelectorAll('img,iframe')
@@ -237,8 +237,8 @@ class Feature {
   }
 
   view({ center } = {}) {
-    const outlink = this.getOption('outlink')
-    const target = this.getOption('outlinkTarget')
+    const outlink = this.getProperty('outlink')
+    const target = this.getProperty('outlinkTarget')
     if (outlink) {
       switch (target) {
         case 'self':
@@ -260,7 +260,7 @@ class Feature {
     if (this.app.measuring) return
     this.buildCard().then((element) => {
       this.app.shownFeature = this
-      const popupShape = this.getOption('popupShape')
+      const popupShape = this.getProperty('popupShape')
       if (popupShape === 'Panel') {
         this.app.fire('panel:show', { id: this.id, content: element })
       } else {
@@ -436,7 +436,7 @@ class Feature {
 
   getDisplayName() {
     const keys = U.LABEL_KEYS.slice() // Copy.
-    const labelKey = this.getOption('labelKey')
+    const labelKey = this.getProperty('labelKey')
     // Variables mode.
     if (labelKey) {
       if (Utils.hasVar(labelKey)) {
@@ -513,10 +513,6 @@ class Feature {
     datalayer.redraw()
   }
 
-  getOption(key, fallback) {
-    return this.getProperty(key, fallback)
-  }
-
   getProperty(key, fallback) {
     let value = fallback
     const { staticOptions } = this.constructor
@@ -550,7 +546,7 @@ class Feature {
   }
 
   getBestZoom() {
-    return this.getOption('zoomTo')
+    return this.getProperty('zoomTo')
   }
 
   getNext() {
@@ -633,14 +629,14 @@ class Feature {
   }
 
   getLabel() {
-    let show = this.getOption('showLabel')
+    let show = this.getProperty('showLabel')
     // Retrocompat
-    if (this.getOption('labelHover') && show) show = null
+    if (this.getProperty('labelHover') && show) show = null
     return {
       text: this.getDisplayName(),
       show,
-      direction: this.getOption('labelDirection'),
-      interactive: this.getOption('labelInteractive'),
+      direction: this.getProperty('labelDirection'),
+      interactive: this.getProperty('labelInteractive'),
     }
   }
 
@@ -791,7 +787,7 @@ class Feature {
   }
 
   closePopup() {
-    if (this.getOption('popupShape') === 'Panel') {
+    if (this.getProperty('popupShape') === 'Panel') {
       this.app.fire('panel:close', { id: this.id })
     } else this.app.fire('popup:close')
   }
@@ -843,7 +839,7 @@ export class Point extends Feature {
   }
 
   get iconUrl() {
-    return this.getOption('iconUrl')
+    return this.getProperty('iconUrl')
   }
 
   getShapeOptions() {
@@ -906,7 +902,7 @@ class Path extends Feature {
 
   getBestZoom() {
     return (
-      this.getOption('zoomTo') || this.app.mapProxy.getBoundsZoom(this.bounds, true)
+      this.getProperty('zoomTo') || this.app.mapProxy.getBoundsZoom(this.bounds, true)
     )
   }
 
