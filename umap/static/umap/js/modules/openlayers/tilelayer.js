@@ -6,6 +6,8 @@ import { default as OLMap } from 'ol/Map.js'
 
 // Size of `.umap-edit-tilelayers li` in map.css.
 const PREVIEW_SIZE = [256, 200]
+const BASE_ZINDEX = -2
+const OVERLAY_ZINDEX = -1
 
 export default class TileLayerManager {
   constructor(proxy) {
@@ -70,7 +72,6 @@ export default class TileLayerManager {
       source,
       rank: spec.rank,
       url,
-      zIndex: -1,
       minZoom: spec.minZoom,
       maxZoom: spec.maxZoom,
     })
@@ -106,6 +107,7 @@ export default class TileLayerManager {
     const view = this.map.getView()
     if (Number.isFinite(minZoom)) view.setMinZoom(minZoom)
     if (Number.isFinite(maxZoom)) view.setMaxZoom(maxZoom)
+    tilelayer.setZIndex(BASE_ZINDEX)
     try {
       this.map.addLayer(tilelayer)
       if (this.current) {
@@ -130,6 +132,7 @@ export default class TileLayerManager {
     if (this.overlay) this.map.removeLayer(this.overlay)
     this.overlay = overlay
     if (overlay) {
+      overlay.setZIndex(OVERLAY_ZINDEX)
       try {
         this.map.addLayer(overlay)
       } catch (e) {
