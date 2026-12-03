@@ -1284,6 +1284,7 @@ export class DataLayer {
             const oldProperties = Utils.CopyJSON(this.properties)
             this.setProperties(geojson.properties)
             this.journal.update('properties', this.properties, oldProperties)
+            this.render(Utils.changedProperties(oldProperties, this.properties))
           }
           this.empty()
           if (this.isRemoteLayer()) {

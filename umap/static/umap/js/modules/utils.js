@@ -490,6 +490,14 @@ export const debounce = (callback, wait) => {
   }
 }
 
+// Fields to render, as `properties.` paths, when properties are replaced as a whole.
+export function changedProperties(oldProperties, newProperties) {
+  const keys = new Set([...Object.keys(oldProperties), ...Object.keys(newProperties)])
+  return Array.from(keys)
+    .filter((key) => !deepEqual(oldProperties[key], newProperties[key]))
+    .map((key) => `properties.${key}`)
+}
+
 export function setObjectValue(obj, key, value) {
   const parts = key.split('.')
   const lastKey = parts.pop()
