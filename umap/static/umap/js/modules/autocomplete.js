@@ -498,7 +498,10 @@ export class Geocoder extends BaseAjax {
     const url = `https://www.openstreetmap.org/api/0.6/${osm_type}/${osm_id}/full`
     const response = await this.app.request.get(url)
     if (response?.ok) {
-      const { geojson } = await this.app.formatter.fromOSM(await response.text())
+      const { geojson } = await this.app.formatter.fromOSM(
+        await response.text(),
+        `${osm_type}/${osm_id}`
+      )
       return JSON.stringify(geojson)
     }
   }
