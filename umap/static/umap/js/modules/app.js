@@ -869,18 +869,6 @@ export default class App extends Utils.WithEvents {
     }
   }
 
-  setProperties(newProperties) {
-    this.migrateLegacyProperties(newProperties)
-    for (const key of Object.keys(Schema.SCHEMA)) {
-      if (newProperties[key] !== undefined) {
-        this.properties[key] = newProperties[key]
-        if (key === 'rules') this.rules.load()
-        if (key === 'slideshow') this.slideshow.load()
-        // TODO: sync ?
-      }
-    }
-  }
-
   hasData() {
     for (const datalayer of this.layers.tree) {
       if (datalayer.hasData()) return true
@@ -1587,10 +1575,16 @@ export default class App extends Utils.WithEvents {
     // Propagate will remove the fields it has already
     // processed
     fields = this.propagate(fields)
+    if (fields.includes('properties.fields')) {
+      this.fields.pull()
+    }
     if (fields.includes('properties.filters')) {
       this.filters.load()
     }
-    if (fields.includes('properties.slideshow.active')) {
+    if (
+      fields.includes('properties.slideshow') ||
+      fields.includes('properties.slideshow.active')
+    ) {
       this.slideshow.load()
       this.bottomBar.redraw()
     }
@@ -1938,11 +1932,18 @@ export default class App extends Utils.WithEvents {
     if (importedData.properties?.iconUrl?.startsWith('/')) {
       importedData.properties.iconUrl = remoteOrigin + importedData.properties.iconUrl
     }
-    this.setProperties(importedData.properties)
-
+    this.migrateLegacyProperties(importedData.properties)
+    const imported = Object.entries(importedData.properties).filter(
+      ([key, value]) => Object.hasOwn(Schema.SCHEMA, key) && value !== undefined
+    )
+    const properties = { ...this.properties, ...Object.fromEntries(imported) }
     if (importedData.geometry) {
-      this.properties.center = importedData.geometry.coordinates
+      properties.center = importedData.geometry.coordinates
     }
+    const oldProperties = Utils.CopyJSON(this.properties)
+    this.properties = properties
+    this.journal.update('properties', this.properties, oldProperties)
+
     for (const spec of importedData.layers) {
       // Never trust an id at this stage
       delete spec?.id
@@ -1953,14 +1954,7 @@ export default class App extends Utils.WithEvents {
       const datalayer = this.createDataLayer(spec)
     }
 
-    // For now render->propagate expect a `properties.` prefix.
-    // Remove this when we have refactored schema and render.
-    const fields = Object.keys(importedData.properties).map(
-      (field) => `properties.${field}`
-    )
-    this.fields.pull()
-    this.filters.load()
-    this.render(fields)
+    this.render(Utils.changedProperties(oldProperties, this.properties))
     this.mapProxy.setDefaultCenter()
   }
 

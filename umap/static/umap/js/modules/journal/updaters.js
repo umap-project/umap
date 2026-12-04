@@ -25,11 +25,16 @@ class BaseUpdater {
 
 export class MapUpdater extends BaseUpdater {
   update({ key, value }) {
-    if (Schema.hasField(key)) {
-      Utils.setObjectValue(this.app, key, value)
+    if (key === 'properties') {
+      const fields = Utils.changedProperties(this.app.properties, value)
+      this.app.properties = value
+      this.app.render(fields)
+    } else {
+      if (Schema.hasField(key)) {
+        Utils.setObjectValue(this.app, key, value)
+      }
+      this.app.render([key])
     }
-
-    this.app.render([key])
   }
 
   getStoredObject() {
@@ -59,7 +64,9 @@ export class DataLayerUpdater extends BaseUpdater {
 
   update({ key, metadata, value }) {
     const datalayer = this.getDataLayerFromID(metadata.id)
+    let fields = [key]
     if (key === 'properties') {
+      fields = Utils.changedProperties(datalayer.properties, value)
       datalayer.setProperties(value)
     } else if (Schema.hasField(key)) {
       Utils.setObjectValue(datalayer, key, value)
@@ -69,7 +76,7 @@ export class DataLayerUpdater extends BaseUpdater {
         key
       )
     }
-    datalayer.render([key])
+    datalayer.render(fields)
   }
 
   delete({ metadata }) {
