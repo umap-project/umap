@@ -118,14 +118,17 @@ export class Formatter {
 
   /**
    * @param {string} str - The OSM XML or JSON document.
+   * @param {string} [elementId] - Only convert this element (eg. "relation/123"),
+   *   among the others the document holds (members, subareas…).
    * @returns {Promise<ParseResult>}
    */
-  async fromOSM(str) {
+  async fromOSM(str, elementId) {
     const osm2geojson = await import('osm2geojson-lite')
-    const data = osm2geojson.default(str, { flatProperties: true })
+    const data = osm2geojson.default(str, { flatProperties: true, elementId })
+    const features = data.type === 'Feature' ? [data] : data.features || []
     // FIXME: make a PR to osmtogeojson when it's more active
     // cf https://github.com/umap-project/umap/issues/3072
-    for (const feature of data.features || []) {
+    for (const feature of features) {
       const [osm_type, osm_id] = feature.properties.id.split('/')
       feature.properties.osm_id = osm_id
       feature.properties.osm_type = osm_type
