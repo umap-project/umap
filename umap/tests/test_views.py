@@ -482,6 +482,24 @@ def test_read_only_hides_create_buttons_if_enabled(client, settings):
 @pytest.mark.django_db
 def test_read_only_shows_create_buttons_if_disabled(client, settings):
     settings.UMAP_READONLY = False
+    settings.UMAP_ALLOW_ANONYMOUS = True
+    response = client.get(reverse("home"))
+    assert "Create a map" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_create_button_hidden_for_anonymous_if_not_allowed(client, settings):
+    settings.UMAP_ALLOW_ANONYMOUS = False
+    response = client.get(reverse("home"))
+    assert "Create a map" not in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_create_button_shown_for_logged_in_user_if_anonymous_not_allowed(
+    client, user, settings
+):
+    settings.UMAP_ALLOW_ANONYMOUS = False
+    client.login(username=user.username, password="123123")
     response = client.get(reverse("home"))
     assert "Create a map" in response.content.decode()
 

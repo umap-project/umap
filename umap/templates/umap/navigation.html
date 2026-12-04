@@ -35,9 +35,11 @@
         </li>
       {% endif %}
       {% if not UMAP_READONLY %}
-        <li>
-          <a href="{% url "map_new" %}" class="button button-primary">{% trans "Create a map" %}</a>
-        </li>
+        {% if user.is_authenticated or UMAP_ALLOW_ANONYMOUS %}
+          <li>
+            <a href="{% url "map_new" %}" class="button button-primary">{% trans "Create a map" %}</a>
+          </li>
+        {% endif %}
       {% endif %}
     </ul>
   </section>
