@@ -69,3 +69,26 @@ def test_caption_bar_should_display_map_name_when_enabled_after_load(
         "Do you want to display a caption bar?"
     ).click()
     expect(page.locator(".umap-caption-bar .map-name")).to_have_text(openmap.name)
+
+
+def test_caption_layer_color_inherits_from_group(live_server, page, map):
+    map.settings["properties"]["onLoadPanel"] = "caption"
+    map.save()
+    parent = DataLayerFactory(
+        map=map,
+        name="Group",
+        data={"properties": {"color": "DarkRed"}},
+        group=True,
+    )
+    child = DataLayerFactory(map=map, name="Child", parent=parent)
+    own = DataLayerFactory(map=map, name="Own color", settings={"color": "DarkGreen"})
+    page.goto(f"{live_server.url}{map.get_absolute_url()}")
+    panel = page.locator(".panel.left.on")
+    child_color = panel.locator(
+        f'details[data-id="{child.pk}"] > .datalayer-legend .datalayer-color'
+    )
+    expect(child_color).to_have_css("background-color", "rgb(139, 0, 0)")
+    own_color = panel.locator(
+        f'details[data-id="{own.pk}"] > .datalayer-legend .datalayer-color'
+    )
+    expect(own_color).to_have_css("background-color", "rgb(0, 100, 0)")
