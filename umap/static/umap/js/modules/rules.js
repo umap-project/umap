@@ -219,7 +219,9 @@ class Rule {
       Utils.sanitizeVars`<li><span class="color-box" data-ref=colorBox></span>${this.label}</li>`
     )
     const bgcolor =
-      this.properties.fillColor || this.properties.color || this.parent.getColor()
+      this.properties.fillColor ||
+      this.properties.color ||
+      this.parent.getProperty('color')
     const symbol = this.properties.iconUrl
     colorBox.style.backgroundColor = bgcolor
     if (symbol && symbol !== Schema.SCHEMA.iconUrl.default) {

@@ -746,10 +746,6 @@ export class DataLayer {
     })
   }
 
-  getColor() {
-    return this.properties.color || (this.parent || this.app).getColor()
-  }
-
   getDeleteUrl() {
     return this.app.urls.get('datalayer_delete', {
       pk: this.id,
@@ -1614,7 +1610,7 @@ export class DataLayer {
         }
       } else {
         const color = Utils.loadTemplate('<span class="datalayer-color"></span>')
-        color.style.backgroundColor = this.getColor()
+        color.style.backgroundColor = this.getProperty('color')
         container.appendChild(color)
       }
     }

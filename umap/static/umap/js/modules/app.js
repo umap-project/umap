@@ -598,10 +598,6 @@ export default class App extends Utils.WithEvents {
     return Schema.SCHEMA[key]?.default
   }
 
-  getColor() {
-    return this.getProperty('color')
-  }
-
   renderUrl(url) {
     return Utils.greedyTemplate(url, this.mapProxy.getGeoContext(), true)
   }
