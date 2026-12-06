@@ -747,7 +747,7 @@ export class DataLayer {
   }
 
   getColor() {
-    return this.properties.color || this.app.getProperty('color')
+    return this.properties.color || (this.parent || this.app).getColor()
   }
 
   getDeleteUrl() {
