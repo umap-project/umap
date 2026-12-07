@@ -438,7 +438,7 @@ export default class App extends Utils.WithEvents {
       for (let dataUrl of dataUrls) {
         dataUrl = decodeURIComponent(dataUrl)
         dataUrl = this.renderUrl(dataUrl)
-        dataUrl = this.proxyUrl(dataUrl)
+        dataUrl = this.proxyUrl(dataUrl, Schema.SCHEMA.ttl.default)
         const datalayer = this.createDataLayer()
         await datalayer
           .importFromUrl(dataUrl, dataFormat)
