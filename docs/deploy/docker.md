@@ -6,7 +6,7 @@ An official uMap docker image is [available on the docker hub](https://hub.docke
 services:
   db:
     # check https://hub.docker.com/r/postgis/postgis to see available versions
-    image: postgis/postgis:14-3.4-alpine
+    image: postgis/postgis:17-3.5-alpine
     environment:
       - POSTGRES_HOST_AUTH_METHOD=trust
     volumes:

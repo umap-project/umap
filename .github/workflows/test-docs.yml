@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgis/postgis:14-3.4
+        image: postgis/postgis:17-3.5-alpine
         ports:
           - 5432:5432
         env:
