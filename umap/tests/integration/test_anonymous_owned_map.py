@@ -200,7 +200,6 @@ def test_alert_message_after_create(
             f"Here is your secret edit link: {new_map.get_anonymous_edit_url()}",
             "test@test.org",
             ["foo@bar.com"],
-            fail_silently=False,
         )
 
 
