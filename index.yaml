@@ -3,7 +3,7 @@ entries:
   umap:
   - apiVersion: v2
     appVersion: 3.0.0
-    created: "2026-12-07T17:25:18.189663799Z"
+    created: "2026-12-07T17:25:36.146244293Z"
     dependencies:
     - alias: cnpg
       condition: cnpg.enabled
@@ -11,7 +11,7 @@ entries:
       repository: https://charts.enix.io/
       version: 2.0.1
     description: A Helm chart to deploy umap on Kubernetes
-    digest: 3cd365ad20a488cf9cd0f9016a735ad974042e2e23b64c79424b323e301354c4
+    digest: a73c2764aaab4225c20f5a1f7d84525481ea203b9e7e2ef91936f41d9b00c7dc
     name: umap
     type: application
     urls:
@@ -49,4 +49,4 @@ entries:
     urls:
     - https://umap-project.github.io/umap/umap-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-07T17:25:18.187243615Z"
+generated: "2026-12-07T17:25:36.145205273Z"
