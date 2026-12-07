@@ -69,7 +69,7 @@ test = [
   "pytest-playwright==0.9.0",
   "pytest-rerunfailures==16.7",
   "pytest-xdist>=3.5.0,<4",
-  "moto[s3]==5.2.2"
+  "moto[s3]==5.2.6"
 ]
 deploy = [
   "Django==6.0.8",
