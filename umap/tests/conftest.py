@@ -5,7 +5,7 @@ import tempfile
 
 import pytest
 from django.core.cache import cache
-from django.core.signing import get_cookie_signer
+from django.http import HttpResponse
 
 from umap.models import Map
 
@@ -93,7 +93,9 @@ def anonymap(map):
 @pytest.fixture
 def cookieclient(client, map):
     key, value = map.signed_cookie_elements
-    client.cookies[key] = get_cookie_signer(salt=key).sign(value)
+    response = HttpResponse()
+    response.set_signed_cookie(key, value)
+    client.cookies[key] = response.cookies[key].value
     return client
 
 
