@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.0.0-beta-0 - 2026-12-07
+
+* do not show measures for too complex paths by @yohanboniface in #3576
+* allow setting stroke in conditional style rules by @xecanto in #3577
+* explicit message for user pages with no (public) maps by @davidbgk in #3579
+* overlay should always be rendered above background by @yohanboniface in #3581
+* fix country import by @yohanboniface in #3582
+* use the group color for child layers in the caption legend by @brevitywithorion in #3586
+* pass the default ttl to the proxy for ?dataUrl= links by @xecanto in #3589
+* hide "Create a map" for anonymous users when UMAP_ALLOW_ANONYMOUS is off by @brevitywithorion in #3584
+* mark App as dirty after a .umap import by @yohanboniface in #3580
+
+### New Contributors
+* @xecanto made their first contribution in #3577
+* @brevitywithorion made their first contribution in #3586
+
 ## 4.0.0-alpha-1 - 2026-12-02
 
 * rework selection and distinguish between edit selection and normal selection by @yohanboniface in #3560
