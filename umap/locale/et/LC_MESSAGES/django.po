@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: uMap\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-29 15:49+0000\n"
+"POT-Creation-Date: 2026-12-07 17:10+0000\n"
 "PO-Revision-Date: 2013-11-22 14:00+0000\n"
 "Last-Translator: Moon Ika, 2020,2025\n"
 "Language-Team: Estonian (http://app.transifex.com/openstreetmap/umap/language/et/)\n"
@@ -302,8 +302,8 @@ msgstr "Sirvi kasutaja %(current_user)s kaarte"
 
 #: templates/auth/user_detail.html:21
 #, python-format
-msgid "%(current_user)s has no maps."
-msgstr "Kasutajal %(current_user)s pole kaarte."
+msgid "%(current_user)s has no public maps."
+msgstr ""
 
 #: templates/auth/user_form.html:6
 msgid "My Profile"

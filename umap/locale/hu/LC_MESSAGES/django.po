@@ -9,9 +9,9 @@ msgid ""
 msgstr ""
 "Project-Id-Version: uMap\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-29 15:49+0000\n"
+"POT-Creation-Date: 2026-12-07 17:10+0000\n"
 "PO-Revision-Date: 2013-11-22 14:00+0000\n"
-"Last-Translator: Gábor Babos <gabor.babos@gmail.com>, 2017-2019,2023-2026\n"
+"Last-Translator: Peter Velosy <peter.velosy@gmail.com>, 2017\n"
 "Language-Team: Hungarian (http://app.transifex.com/openstreetmap/umap/language/hu/)\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -37,7 +37,7 @@ msgid ""
 "Using “%(name)s” to authenticate is deprecated and will be removed soon. "
 "Please configure another provider below before losing access to your account"
 " and maps. Then, please logout and login again with the new provider."
-msgstr "A „%(name)s” használata a hitelesítéshez elavult, és hamarosan eltávolításra kerül. Kérjük, állítson be egy másik szolgáltatót az alábbiakban, mielőtt elveszítené a fiókjához és a térképekhez való hozzáférést. Ezután jelentkezzen ki, majd jelentkezzen be újra az új szolgáltatóval."
+msgstr "A „%(name)s” használata a hitelesítéshez elavult, és hamarosan eltávolításra kerül. Kérjük, állíts be egy másik szolgáltatót az alábbiakban, mielőtt elveszítenéd a fiókodhoz és a térképekhez való hozzáférést. Ezután jelentkezz ki, majd jelentkezz be újra az új szolgáltatóval."
 
 #: models.py:61 models.py:80
 msgid "name"
@@ -65,7 +65,7 @@ msgstr "Csemperétegek sorrendje a szerkesztődobozban"
 
 #: models.py:133
 msgid "This URL points to a vector style"
-msgstr ""
+msgstr "Ez az URL egy vektoros stílusra mutat"
 
 #: models.py:179 models.py:532
 msgid "Only editable with secret edit link"
@@ -121,7 +121,7 @@ msgstr "helymeghatározás"
 
 #: models.py:201
 msgid "Locate user on load?"
-msgstr "Bekérje a felhasználó pozícióját betöltéskor?"
+msgstr "Bekérje-e a felhasználó pozícióját betöltéskor?"
 
 #: models.py:205
 msgid "Choose the map licence."
@@ -302,8 +302,8 @@ msgstr "%(current_user)s térképeinek böngészése"
 
 #: templates/auth/user_detail.html:21
 #, python-format
-msgid "%(current_user)s has no maps."
-msgstr "%(current_user)s felhasználónak nincs térképe."
+msgid "%(current_user)s has no public maps."
+msgstr ""
 
 #: templates/auth/user_form.html:6
 msgid "My Profile"
@@ -315,17 +315,17 @@ msgstr "Mentés"
 
 #: templates/auth/user_form.html:30
 msgid "Your current providers"
-msgstr "Jelenlegi szolgáltatói"
+msgstr "Jelenlegi szolgáltatóid"
 
 #: templates/auth/user_form.html:44
 msgid "Connect to another provider"
-msgstr "Újabb szolgáltató csatlakoztatása"
+msgstr "Csatlakozás egy másik szolgáltatóhoz"
 
 #: templates/auth/user_form.html:47
 msgid ""
 "It's a good habit to connect your account to more than one provider, in case"
 " one provider becomes unavailable, temporarily or even permanently."
-msgstr "Jó szokás, ha fiókját több szolgáltatóhoz is hozzáköti, ha esetleg az egyik szolgáltató átmenetileg vagy akár véglegesen elérhetetlenné válna."
+msgstr "Jó szokás a fiókodat több szolgáltatóhoz is hozzákapcsolni arra az esetre, ha valamelyik ideiglenesen vagy akár véglegesen elérhetetlenné válna."
 
 #: templates/auth/user_stars.html:6
 #, python-format
@@ -346,11 +346,11 @@ msgstr "%(current_user)s felhasználónak még nincs megcsillagozott térképe."
 msgid ""
 "uMap lets you create maps with OpenStreetMap layers in a minute and embed "
 "them in your site."
-msgstr "A uMap segítségével percek alatt létrehozhat OpenStreetMap-alapú térképrétegeket, amelyeket be is ágyazhat a weboldalába."
+msgstr "Az uMap segítségével percek alatt létrehozhatsz OpenStreetMap-rétegeket tartalmazó térképeket, és beágyazhatod őket a weboldaladba."
 
 #: templates/registration/login.html:6 templates/registration/login.html:46
 msgid "Login"
-msgstr "Belépés"
+msgstr "Bejelentkezés"
 
 #: templates/registration/login.html:22
 msgid "To save and easily find your maps, identify yourself."
@@ -381,35 +381,35 @@ msgstr "Névjegy"
 msgid ""
 "uMap lets you create maps with <a href=\"%(osm_url)s\" />OpenStreetMap</a> "
 "layers in a minute and embed them in your site."
-msgstr "A uMap segítségével percek alatt létrehozhat <a href=\"%(osm_url)s\" />OpenStreetMap</a>-alapú térképrétegeket, amelyeket be is ágyazhat a weboldalába."
+msgstr "Az uMap segítségével percek alatt létrehozhatsz <a href=\"%(osm_url)s\" />OpenStreetMap</a> -rétegeket tartalmazó térképeket, és beágyazhatod őket a weboldaladba."
 
 #: templates/umap/about_summary.html:23
 msgid "Choose the layers of your map"
-msgstr "Válassza ki a térképe rétegeit"
+msgstr "Válaszd ki a térképed rétegeit"
 
 #: templates/umap/about_summary.html:26
 msgid "Add POIs: markers, lines, polygons..."
-msgstr "Adjon hozzá érdekes helyeket (POI-kat): pontokat, vonalakat, sokszögeket…"
+msgstr "Adj hozzá érdekes helyeket (POI-kat): pontokat, vonalakat, sokszögeket…"
 
 #: templates/umap/about_summary.html:29
 msgid "Manage POIs colours and icons"
-msgstr "Állítsa be a POI-k színét és ikonját"
+msgstr "Állítsd be a POI-k színét és ikonját"
 
 #: templates/umap/about_summary.html:32
 msgid "Manage map options: display a minimap, locate user on load…"
-msgstr "Szabja testre a térképét: helyezzen el egy kis áttekintő térképet, betöltésnél határozza meg a felhasználó pozícióját…"
+msgstr "Szabd testre a térképedet: helyezz el egy kis áttekintő térképet, betöltésnél határozd meg a felhasználó pozícióját…"
 
 #: templates/umap/about_summary.html:35
 msgid "Batch import geostructured data (geojson, gpx, kml, osm...)"
-msgstr "Importáljon csoportosan geoinformatikai adatfájlokat (geojson, gpx, kml, osm…)"
+msgstr "Importálj tömegesen geostrukturált adatfájlokat (geojson, gpx, kml, osm…)"
 
 #: templates/umap/about_summary.html:38
 msgid "Choose the license for your data"
-msgstr "Válassza ki az adatai felhasználási licencét"
+msgstr "Válaszd ki az adataid felhasználási licencét"
 
 #: templates/umap/about_summary.html:41
 msgid "Embed and share your map"
-msgstr "Ágyazza be és ossza meg a térképét"
+msgstr "Ágyazd be és oszd meg a térképedet"
 
 #: templates/umap/about_summary.html:52
 #, python-format
@@ -428,7 +428,7 @@ msgid ""
 "Oops, I didn't mean it, I want to <a href=\"%(LOGIN_URL)s\" "
 "class=\"login\">create an account</a> or <a href=\"%(LOGIN_URL)s\" "
 "class=\"login\">log in</a> (no worry, we'll attach the map to your account)."
-msgstr "Hoppá, nem volt szándékos! <a href=\"%(LOGIN_URL)s\" class=\"login\">Szeretnék létrehozni egy fiókot</a> vagy <a href=\"%(LOGIN_URL)s\" class=\"login\">be szeretnék jelentkezni</a> (ne aggódj, a térképet a fiókodhoz csatoljuk)."
+msgstr "Hoppá, nem volt szándékos! <a href=\"%(LOGIN_URL)s\" class=\"login\">Szeretnék létrehozni egy fiókot</a> vagy <a href=\"%(LOGIN_URL)s\" class=\"login\">be szeretnék jelentkezni</a> (ne aggódj, a térképet a fiókodhoz fogjuk csatolni)."
 
 #: templates/umap/components/alerts/alert.html:34
 msgid ""
@@ -438,7 +438,7 @@ msgstr "Igen, továbbra is névtelenül szeretnék szerkeszteni, elmentem a titk
 
 #: templates/umap/components/alerts/alert.html:38
 msgid "Here is your secret link to edit the map, please keep it safe:"
-msgstr "Itt van a térkép szerkesztéséhez vezető titkos link, őrizze meg gondosan:"
+msgstr "Itt van a térkép szerkesztéséhez vezető titkos link, őrizd meg gondosan:"
 
 #: templates/umap/components/alerts/alert.html:42
 msgid "Copy link"
@@ -446,7 +446,7 @@ msgstr "Link másolása"
 
 #: templates/umap/components/alerts/alert.html:49
 msgid "Enter your email address to receive the secret link:"
-msgstr "Adja meg az e-mail-címét, hogy megkapja a titkos linket: "
+msgstr "Add meg az e-mail-címed, hogy megkapd a titkos linket:"
 
 #: templates/umap/components/alerts/alert.html:55
 msgid "Email"
@@ -472,7 +472,7 @@ msgstr "Az ő szerkesztéseik megőrzése és a sajátjaim elvetése"
 msgid ""
 "This instance of uMap is currently in read only mode, no creation/edit is "
 "allowed."
-msgstr "A uMap e példánya jelenleg csak olvasási módban működik, létrehozás/szerkesztés nem engedélyezett."
+msgstr "Ez a uMap-példány jelenleg csak olvasási módban működik, létrehozás/szerkesztés nem engedélyezett."
 
 #: templates/umap/content.html:34
 #, python-format
@@ -481,7 +481,7 @@ msgid ""
 "need a stable instance, please use <a "
 "href=\"%(stable_url)s\">%(stable_url)s</a>. You can also host your own "
 "instance, it's <a href=\"%(repo_url)s\">open source</a>!"
-msgstr "Ez egy demonstrációs változat, amelyet tesztelésre és még nem nyilvános kiadásoknál használnak. Ha stabil változatra van szüksége, használja ezt a címet: <a href=\"%(stable_url)s\">%(stable_url)s</a>. A uMap-et a saját szerverére is telepítheti, hiszen <a href=\"%(repo_url)s\">nyílt forráskódú</a>!"
+msgstr "Ez egy bemutató példány, amelyet tesztelésre és a kiadások előzetes tesztelésére használunk. Ha stabil példányra van szükséged, kérjük, ezt használd <a href=\"%(stable_url)s\">%(stable_url)s</a>. Egyébként akár saját példányt is üzemeltethetsz, hiszen <a href=\"%(repo_url)s\">nyílt forráskódú</a>!"
 
 #: templates/umap/content_footer.html:5
 msgid "An OpenStreetMap project"
@@ -535,11 +535,11 @@ msgstr "Csoportjaim"
 
 #: templates/umap/home.html:15
 msgid "Get inspired, browse maps"
-msgstr "Szerezzen ihletet, böngésszen a térképek között!"
+msgstr "Meríts inspirációt, böngéssz a térképek között"
 
 #: templates/umap/login_popup_end.html:4
 msgid "You are logged in. Continuing..."
-msgstr "Be van jelentkezve. Továbblépés…"
+msgstr "Be vagy jelentkezve. Továbblépés…"
 
 #: templates/umap/map_list.html:15
 msgid "template"
@@ -647,7 +647,7 @@ msgstr "%(count)s térkép"
 
 #: templates/umap/map_table.html:154
 msgid "Are you sure you want to delete this map?"
-msgstr ""
+msgstr "Biztosan törölni szeretnéd ezt a térképet?"
 
 #: templates/umap/navigation.html:11 templates/umap/user_dashboard.html:6
 msgid "My Dashboard"
@@ -686,7 +686,7 @@ msgstr "Jelszó módosítása"
 msgid ""
 "Please enter your old password, for security's sake, and then enter your new"
 " password twice so we can verify you typed it in correctly."
-msgstr "Biztonsági okokból írja be a régi jelszavát, majd adja meg kétszer a kívánt új jelszót!"
+msgstr "Biztonsági okokból kérjük, írd be a régi jelszavadat, majd kétszer az újat, hogy ellenőrizhessük, helyesen írtad-e be."
 
 #: templates/umap/password_change.html:21
 msgid "Old password"
@@ -711,7 +711,7 @@ msgstr "A jelszómódosítás sikeres"
 
 #: templates/umap/password_change_done.html:14
 msgid "Your password was changed."
-msgstr "A jelszava megváltozott."
+msgstr "A jelszavad megváltozott."
 
 #: templates/umap/search.html:6
 msgid "Explore maps"
@@ -794,7 +794,7 @@ msgstr "%(count)s térkép letöltése"
 
 #: templates/umap/user_dashboard.html:15
 msgid "You have no map yet."
-msgstr "Önnek még nincs térképe."
+msgstr "Még nincs térképed."
 
 #: templates/umap/user_teams.html:6
 msgid "My Teams"
@@ -823,7 +823,7 @@ msgstr "%(count)s sablon letöltése"
 
 #: templates/umap/user_templates.html:15
 msgid "You have no template yet."
-msgstr "Még nincs sablonja."
+msgstr "Még nincs sablonod."
 
 #: templates/umap/user_templates.html:16
 msgid "Create a template"
@@ -853,12 +853,12 @@ msgstr "A térképszerkesztők sikeresen frissültek."
 #: views.py:1087
 #, python-format
 msgid "The uMap edit link for your map: %(map_name)s"
-msgstr "A térképéhez tartozó uMap szerkesztési link: %(map_name)s"
+msgstr "Térképed uMap szerkesztési linkje: %(map_name)s"
 
 #: views.py:1090
 #, python-format
 msgid "Here is your secret edit link: %(link)s"
-msgstr "Az Ön titkos szerkesztési linkje: %(link)s"
+msgstr "Itt van a titkos szerkesztési linked: %(link)s"
 
 #: views.py:1097
 #, python-format
@@ -883,11 +883,11 @@ msgstr "Térkép sikeresen törölve."
 msgid ""
 "Your map has been cloned! If you want to edit this map from another "
 "computer, please use this link: %(anonymous_url)s"
-msgstr "Elkészült a térképe másolata. Ha egy másik számítógépről szeretné szerkeszteni, ezt a linket használja: %(anonymous_url)s"
+msgstr "Elkészült a térképed másolata. Ha egy másik számítógépről szeretnéd szerkeszteni, ezt a linket használd: %(anonymous_url)s"
 
 #: views.py:1148
 msgid "Congratulations, your map has been cloned!"
-msgstr "Gratulálunk, elkészült a térképe másolata!"
+msgstr "Gratulálunk, elkészült a térképed másolata."
 
 #: views.py:1416
 msgid "Layer successfully deleted."
@@ -895,7 +895,7 @@ msgstr "A réteg sikeresen törlődött."
 
 #: views.py:1438
 msgid "Permissions updated with success!"
-msgstr "Az engedélyek sikeresen frissültek!"
+msgstr "Az engedélyek sikeresen frissültek."
 
 #: views.py:1455
 msgid "Generic"
