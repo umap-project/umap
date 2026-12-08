@@ -145,7 +145,9 @@ export class OLProxy {
 
   onPointerMove(event) {
     if (event.dragging) return
-    const olFeature = this.featureAt(event.pixel)
+    // UI attached to the viewport (controls, panels) also relays its pointer moves to the map.
+    const overLayers = event.originalEvent.target.closest('.ol-layers')
+    const olFeature = overLayers ? this.featureAt(event.pixel) : undefined
     this.map.getTargetElement().style.cursor = olFeature ? 'pointer' : ''
     this.toggleTooltip(olFeature, event.originalEvent)
     const target = this.app.editEnabled && olFeature && targetFeature(olFeature)
