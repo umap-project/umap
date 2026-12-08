@@ -9,8 +9,11 @@ class UmapModal extends HTMLElement {
       if (!CACHE[mapId]) {
         // Load the whole app only when a preview is actually opened, so listing
         // pages (dashboard…) don't eagerly download the map bundle.
-        const { default: App } = await import('../modules/app.js')
-        const app = new App(mapId, JSON.parse(this.dataset.settings))
+        const [{ default: App }, settings] = await Promise.all([
+          import('../modules/app.js'),
+          fetch(this.dataset.settingsUrl).then((response) => response.json()),
+        ])
+        const app = new App(mapId, settings)
         CACHE[mapId] = app
       }
     })

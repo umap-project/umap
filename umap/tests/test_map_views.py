@@ -341,6 +341,27 @@ def test_cannot_access_map_geojson_without_read_perm(client, map):
     assert response.status_code == 403
 
 
+def test_map_preview_settings_view(client, map, datalayer):
+    url = reverse("map_preview_settings", args=(map.pk,))
+    response = client.get(url)
+    assert response.status_code == 200
+    assert "json" in response["content-type"]
+    properties = response.json()["properties"]
+    assert properties["id"] == map.pk
+    assert properties["editMode"] == "disabled"
+    assert properties["noControl"] is True
+    assert [layer["id"] for layer in properties["datalayers"]] == [str(datalayer.pk)]
+
+
+def test_cannot_access_map_preview_settings_without_read_perm(client, map, user):
+    map.share_status = Map.PRIVATE
+    map.save()
+    client.login(username=user.username, password="123123")
+    url = reverse("map_preview_settings", args=(map.pk,))
+    response = client.get(url)
+    assert response.status_code == 403
+
+
 def test_only_owner_can_delete(client, map, user):
     map.editors.add(user)
     url = reverse("map_delete", kwargs={"map_id": map.pk})
