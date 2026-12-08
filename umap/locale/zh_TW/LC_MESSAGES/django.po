@@ -309,7 +309,7 @@ msgstr "瀏覽 %(current_user)s 的地圖"
 #: templates/auth/user_detail.html:21
 #, python-format
 msgid "%(current_user)s has no public maps."
-msgstr ""
+msgstr "%(current_user)s沒有任何公開地圖。"
 
 #: templates/auth/user_form.html:6
 msgid "My Profile"

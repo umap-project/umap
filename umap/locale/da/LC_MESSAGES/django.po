@@ -306,7 +306,7 @@ msgstr "Udforsk %(current_user)ss kort"
 #: templates/auth/user_detail.html:21
 #, python-format
 msgid "%(current_user)s has no public maps."
-msgstr ""
+msgstr "%(current_user)s har ingen offentlige kort."
 
 #: templates/auth/user_form.html:6
 msgid "My Profile"
