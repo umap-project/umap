@@ -167,3 +167,43 @@ def test_should_display_tooltip_on_hover(
     # Hover the marker icon (canvas hit-detection at the map center).
     page.locator("#map").hover(position={"x": 640, "y": 345})
     expect(page.get_by_text("Foo test marker")).to_be_visible()
+
+
+def test_should_not_hover_feature_under_a_control(
+    live_server, map, page, wait_for_loaded
+):
+    map.settings["properties"]["showLabel"] = None
+    map.save()
+    # A polygon covering the whole map, so a feature lies under every control.
+    DataLayerFactory(
+        map=map,
+        data={
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": {"name": "everywhere"},
+                    "geometry": {
+                        "type": "Polygon",
+                        "coordinates": [
+                            [
+                                [-170, -80],
+                                [170, -80],
+                                [170, 80],
+                                [-170, 80],
+                                [-170, -80],
+                            ]
+                        ],
+                    },
+                },
+            ],
+        },
+    )
+    page.goto(f"{live_server.url}{map.get_absolute_url()}")
+    wait_for_loaded(page)
+    page.locator("#map").hover(position=XY)
+    expect(page.get_by_text("everywhere")).to_be_visible()
+    expect(page.locator("#map")).to_have_css("cursor", "pointer")
+    page.get_by_label("Zoom in").hover()
+    expect(page.get_by_text("everywhere")).to_be_hidden()
+    expect(page.locator("#map")).not_to_have_css("cursor", "pointer")
