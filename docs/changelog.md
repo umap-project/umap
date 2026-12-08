@@ -1,8 +1,10 @@
 # Changelog
 
-## Dev
+## 4.0.0-beta-1 - 2026-12-08
 
-* Breaking: Postgis bumped to 17 (per Django upgrade) on the Docker image, so dump/restore is mandatory when upgrading.
+* Breaking: Postgis bumped to 17 (per Django upgrade) on the Docker image, so dump/restore is mandatory
+  when upgrading.
+* make sure to clear existing filter before undoing a creation
 
 ## 4.0.0-beta-0 - 2026-12-07
 

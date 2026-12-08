@@ -123,6 +123,8 @@ SECRET_KEY = env("SECRET_KEY", default=None)
 # should be still accepted. New cookie will use the new salt. So remove
 # this settings in 4.2 (at least one month after 4.0, cookie ttl), and
 # before 2028, when Django will remove it.
+# See https://docs.djangoproject.com/en/6.1/ref/settings/#std-setting-SIGNED_COOKIE_LEGACY_SALT_FALLBACK
+# Warn maintainers when removing it.
 SIGNED_COOKIE_LEGACY_SALT_FALLBACK = True
 
 INSTALLED_APPS = [
