@@ -1,5 +1,9 @@
 # Changelog
 
+## Dev
+
+* Breaking: Postgis bumped to 17 (per Django upgrade) on the Docker image, so dump/restore is mandatory when upgrading.
+
 ## 4.0.0-beta-0 - 2026-12-07
 
 * do not show measures for too complex paths by @yohanboniface in #3576

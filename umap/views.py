@@ -1089,9 +1089,7 @@ class SendEditLink(FormLessEditMixin, FormView):
         }
         body = _("Here is your secret edit link: %(link)s") % {"link": link}
         try:
-            send_mail(
-                subject, body, settings.DEFAULT_FROM_EMAIL, [email], fail_silently=False
-            )
+            send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [email])
         except SMTPException:
             return simple_json_response(
                 error=_("Can't send email to %(email)s" % {"email": email})
