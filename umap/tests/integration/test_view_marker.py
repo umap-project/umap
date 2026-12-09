@@ -1,3 +1,4 @@
+import base64
 import re
 from copy import deepcopy
 
@@ -108,6 +109,31 @@ def test_should_open_popup_panel_on_click(
     # away from the panel on the left and the marker at the center).
     page.locator("#map").click(position={"x": 1000, "y": 400})
     expect(panel).to_be_hidden()
+
+
+def test_image_should_fit_popup_panel(
+    live_server, centered_map, page, wait_for_loaded, assert_screenshot
+):
+    svg = """
+    <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="200">
+      <rect width="1000" height="200" fill="gold" stroke="crimson" stroke-width="20"/>
+      <text x="30" y="120" font-size="60">← left</text>
+      <text x="970" y="120" font-size="60" text-anchor="end">right →</text>
+    </svg>
+    """
+    # Base64 keeps the markdown parser away from the SVG source.
+    image = f"data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}"
+    centered_map.settings["properties"]["popupShape"] = "Panel"
+    centered_map.save()
+    data = deepcopy(DATALAYER_DATA)
+    data["features"][0]["properties"]["description"] = f"{{{{{image}}}}}"
+    DataLayerFactory(map=centered_map, data=data)
+    page.goto(f"{live_server.url}{centered_map.get_absolute_url()}")
+    wait_for_loaded(page)
+    page.locator("#map").click(position=XY)
+    panel = page.locator(".panel.left.on")
+    expect(panel.locator("img")).to_be_visible()
+    assert_screenshot(panel)
 
 
 def test_unselecting_should_keep_panel_showing_other_content(

@@ -35,15 +35,6 @@
     max-height: initial;
 }
 
-.panel .umap-popup-content img {
-    /* See https://github.com/Leaflet/Leaflet/commit/61d746818b99d362108545c151a27f09d60960ee#commitcomment-6061847 */
-    max-width: 99% !important;
-}
-
-.panel .umap-popup-content {
-    max-height: inherit;
-}
-
 .panel .body {
     /* Minus size of toolbox */
     height: calc(100% - var(--panel-header-height));

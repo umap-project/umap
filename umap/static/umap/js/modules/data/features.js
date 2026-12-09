@@ -223,6 +223,7 @@ class Feature {
 
   async buildCard() {
     const container = document.createElement('div')
+    container.classList.add('feature-card')
     const name = this.getProperty('popupTemplate')
     const { default: loadTemplate } = await import('../template.js')
     const content = await loadTemplate(name, this, container)
