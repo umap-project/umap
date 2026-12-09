@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.0.0-beta-2 - 2026-12-09
+
+* draw a dashed line while drawing a route by @yohanboniface in #3600
+* do not show features' tooltip when hovering map control/panel by @yohanboniface in #3597
+* do not compute dashboard maps settings until user shows it by @yohanboniface in #3599
+* always draw labels on top of features by @yohanboniface in #3604
+* replace deprecated_auth_backend by a mixin by @yohanboniface in #3601
+* switch geos_thread_cleanup to signals by @yohanboniface in #3602
+* make sure image fits panel / popup by @yohanboniface in #3607
+* allow back png/jpg export by @yohanboniface in #3605
+* do not force focus on the map when in iframe by @yohanboniface in #3608
+* remove tests from builds by @yohanboniface in #3598
+
 ## 4.0.0-beta-1 - 2026-12-08
 
 * Breaking: Postgis bumped to 17 (per Django upgrade) on the Docker image, so dump/restore is mandatory
