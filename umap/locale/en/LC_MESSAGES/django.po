@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 17:10+0000\n"
+"POT-Creation-Date: 2026-12-09 17:34+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -25,139 +25,131 @@ msgstr ""
 msgid "This map is not publicly available"
 msgstr ""
 
-#: middleware.py:42
+#: middleware.py:13
 msgid "Site is readonly for maintenance"
 msgstr ""
 
-#: middleware.py:57
-#, python-format
-msgid ""
-"Using “%(name)s” to authenticate is deprecated and will be removed soon. "
-"Please configure another provider below before losing access to your account "
-"and maps. Then, please logout and login again with the new provider."
-msgstr ""
-
-#: models.py:61 models.py:80
+#: models.py:62 models.py:81
 msgid "name"
 msgstr ""
 
-#: models.py:63 models.py:539
+#: models.py:64 models.py:539
 msgid "description"
 msgstr ""
 
-#: models.py:111
+#: models.py:112
 msgid "details"
 msgstr ""
 
-#: models.py:112
+#: models.py:113
 msgid "Link to a page where the licence is detailed."
 msgstr ""
 
-#: models.py:122
+#: models.py:123
 msgid "URL template using OSM tile format"
 msgstr ""
 
-#: models.py:128
+#: models.py:129
 msgid "Order of the tilelayers in the edit box"
 msgstr ""
 
-#: models.py:133
+#: models.py:134
 msgid "This URL points to a vector style"
 msgstr ""
 
-#: models.py:179 models.py:532
+#: models.py:180 models.py:532
 msgid "Only editable with secret edit link"
 msgstr ""
 
-#: models.py:180 models.py:533
+#: models.py:181 models.py:533
 msgid "Everyone can edit"
 msgstr ""
 
-#: models.py:183 models.py:526
+#: models.py:184 models.py:526
 msgid "Everyone"
 msgstr ""
 
-#: models.py:184 models.py:193 models.py:527
+#: models.py:185 models.py:194 models.py:527
 msgid "Editors and team only"
 msgstr ""
 
-#: models.py:185 models.py:528
+#: models.py:186 models.py:528
 msgid "Owner only"
 msgstr ""
 
-#: models.py:188
+#: models.py:189
 msgid "Draft (private)"
 msgstr ""
 
-#: models.py:189
+#: models.py:190
 msgid "Everyone (public)"
 msgstr ""
 
-#: models.py:192
+#: models.py:193
 msgid "Anyone with link"
 msgstr ""
 
-#: models.py:194
+#: models.py:195
 msgid "Blocked"
 msgstr ""
 
-#: models.py:195 models.py:522
+#: models.py:196 models.py:522
 msgid "Deleted"
 msgstr ""
 
-#: models.py:198
+#: models.py:199
 msgid "center"
 msgstr ""
 
-#: models.py:199
+#: models.py:200
 msgid "zoom"
 msgstr ""
 
-#: models.py:201
+#: models.py:202
 msgid "locate"
 msgstr ""
 
-#: models.py:201
+#: models.py:202
 msgid "Locate user on load?"
 msgstr ""
 
-#: models.py:205
+#: models.py:206
 msgid "Choose the map licence."
 msgstr ""
 
-#: models.py:206
+#: models.py:207
 msgid "licence"
 msgstr ""
 
-#: models.py:217
+#: models.py:218
 msgid "owner"
 msgstr ""
 
-#: models.py:221
+#: models.py:222
 msgid "editors"
 msgstr ""
 
-#: models.py:227
+#: models.py:228
 msgid "team"
 msgstr ""
 
-#: models.py:233 models.py:555
+#: models.py:234 models.py:555
 msgid "edit status"
 msgstr ""
 
-#: models.py:238 models.py:560
+#: models.py:239 models.py:560
 msgid "share status"
 msgstr ""
 
-#: models.py:241 models.py:550
+#: models.py:242 models.py:550
 msgid "settings"
 msgstr ""
 
-#: models.py:246
+#: models.py:247
 msgid "save as template"
 msgstr ""
 
-#: models.py:247
+#: models.py:248
 msgid "This map is a template map."
 msgstr ""
 
@@ -177,99 +169,99 @@ msgstr ""
 msgid "Display this layer on load."
 msgstr ""
 
-#: settings/base.py:292
+#: settings/base.py:297
 msgid "uMap user documentation"
 msgstr ""
 
-#: settings/base.py:297
+#: settings/base.py:302
 msgid "Video tutorials"
 msgstr ""
 
-#: settings/base.py:302
+#: settings/base.py:307
 msgid "OpenStreetMap.org forum"
 msgstr ""
 
-#: settings/base.py:307
+#: settings/base.py:312
 msgid "OpenStreetMap France forum"
 msgstr ""
 
-#: settings/base.py:327
+#: settings/base.py:332
 msgid "Art and Culture"
 msgstr ""
 
-#: settings/base.py:328
+#: settings/base.py:333
 msgid "Cycling"
 msgstr ""
 
-#: settings/base.py:329
+#: settings/base.py:334
 msgid "Business"
 msgstr ""
 
-#: settings/base.py:330
+#: settings/base.py:335
 msgid "Environment"
 msgstr ""
 
-#: settings/base.py:331
+#: settings/base.py:336
 msgid "Education"
 msgstr ""
 
-#: settings/base.py:332
+#: settings/base.py:337
 msgid "Food and Agriculture"
 msgstr ""
 
-#: settings/base.py:333
+#: settings/base.py:338
 msgid "Geopolitics"
 msgstr ""
 
-#: settings/base.py:334
+#: settings/base.py:339
 msgid "Health"
 msgstr ""
 
-#: settings/base.py:335
+#: settings/base.py:340
 msgid "Hiking"
 msgstr ""
 
-#: settings/base.py:336
+#: settings/base.py:341
 msgid "History"
 msgstr ""
 
-#: settings/base.py:337
+#: settings/base.py:342
 msgid "Public sector"
 msgstr ""
 
-#: settings/base.py:338
+#: settings/base.py:343
 msgid "Science"
 msgstr ""
 
-#: settings/base.py:339
+#: settings/base.py:344
 msgid "Shopping"
 msgstr ""
 
-#: settings/base.py:340
+#: settings/base.py:345
 msgid "Sport and Leisure"
 msgstr ""
 
-#: settings/base.py:341
+#: settings/base.py:346
 msgid "Travel"
 msgstr ""
 
-#: settings/base.py:342
+#: settings/base.py:347
 msgid "Transports"
 msgstr ""
 
-#: settings/base.py:343
+#: settings/base.py:348
 msgid "Tourism"
 msgstr ""
 
-#: settings/base.py:358
+#: settings/base.py:363
 msgid "5 min"
 msgstr ""
 
-#: settings/base.py:359
+#: settings/base.py:364
 msgid "1 hour"
 msgstr ""
 
-#: settings/base.py:360
+#: settings/base.py:365
 msgid "1 day"
 msgstr ""
 
@@ -839,61 +831,69 @@ msgstr ""
 msgid "Team “%(name)s” has been deleted"
 msgstr ""
 
-#: views.py:919
+#: views.py:646
+#, python-format
+msgid ""
+"Using “%(name)s” to authenticate is deprecated and will be removed soon. "
+"Please configure another provider below before losing access to your account "
+"and maps. Then, please logout and login again with the new provider."
+msgstr ""
+
+#: views.py:939
 msgid "See full screen"
 msgstr ""
 
-#: views.py:1062
+#: views.py:1086
 msgid "Map editors updated with success!"
 msgstr ""
 
-#: views.py:1087
+#: views.py:1111
 #, python-format
 msgid "The uMap edit link for your map: %(map_name)s"
 msgstr ""
 
-#: views.py:1090
+#: views.py:1114
 #, python-format
 msgid "Here is your secret edit link: %(link)s"
 msgstr ""
 
-#: views.py:1097
+#: views.py:1119
 #, python-format
 msgid "Can't send email to %(email)s"
 msgstr ""
 
-#: views.py:1100
+#: views.py:1122
 #, python-format
 msgid "Email sent to %(email)s"
 msgstr ""
 
-#: views.py:1111
+#: views.py:1133
 msgid "Only its owner can delete the map."
 msgstr ""
 
-#: views.py:1117
+#: views.py:1139
 msgid "Map successfully deleted."
 msgstr ""
 
-#: views.py:1143
+#: views.py:1165
 #, python-format
 msgid ""
 "Your map has been cloned! If you want to edit this map from another "
 "computer, please use this link: %(anonymous_url)s"
 msgstr ""
 
-#: views.py:1148
+#: views.py:1170
 msgid "Congratulations, your map has been cloned!"
 msgstr ""
 
-#: views.py:1416
+#: views.py:1438
 msgid "Layer successfully deleted."
 msgstr ""
 
-#: views.py:1438
+#: views.py:1460
 msgid "Permissions updated with success!"
 msgstr ""
 
-#: views.py:1455
+#: views.py:1477
 msgid "Generic"
 msgstr ""
