@@ -382,7 +382,7 @@ class UserDashboard(PaginatorMixin, DetailView, SearchMixin):
         search_qs = self.get_search_queryset(qs)
         if isinstance(search_qs, QuerySet):
             qs = search_qs
-        qs = qs.for_user(self.object)
+        qs = qs.select_related("owner").for_user(self.object)
         return qs.order_by("-modified_at")
 
     def get_context_data(self, **kwargs):
@@ -404,7 +404,7 @@ class UserTemplates(PaginatorMixin, DetailView, SearchMixin):
         search_qs = self.get_search_queryset(qs)
         if isinstance(search_qs, QuerySet):
             qs = search_qs
-        qs = qs.for_user(self.object)
+        qs = qs.select_related("owner").for_user(self.object)
         return qs.order_by("-modified_at")
 
     def get_context_data(self, **kwargs):
@@ -940,6 +940,10 @@ class MapViewGeoJSON(MapView):
 
     def render_to_response(self, context, *args, **kwargs):
         return HttpResponse(context["map_settings"], content_type="application/json")
+
+
+def map_preview_settings(request, map_id, map_inst):
+    return simple_json_response(**map_inst.preview_settings)
 
 
 class MapNew(MapDetailMixin, TemplateView):

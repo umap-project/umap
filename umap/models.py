@@ -1,5 +1,6 @@
 import json
 import uuid
+from copy import deepcopy
 
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -264,9 +265,8 @@ class Map(NamedModel):
 
     @property
     def preview_settings(self):
-        map_settings = self.settings or {}
-        if "properties" not in map_settings:
-            map_settings["properties"] = {}
+        map_settings = deepcopy(self.settings or {})
+        map_settings.setdefault("properties", {})
         layers = [layer.metadata() for layer in self.datalayers]
         map_settings["properties"].update(
             {
