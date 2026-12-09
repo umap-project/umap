@@ -2,10 +2,14 @@ import { asArray } from 'ol/color.js'
 import GeoJSON from 'ol/format/GeoJSON.js'
 import Polygon, { fromExtent } from 'ol/geom/Polygon.js'
 import { get as getProjection, transformExtent } from 'ol/proj.js'
+import Stroke from 'ol/style/Stroke.js'
 
 const PROJECTION = { dataProjection: 'EPSG:4326', featureProjection: 'EPSG:3857' }
 const geojsonFormat = new GeoJSON()
 const WORLD = fromExtent(getProjection('EPSG:3857').getExtent()).getCoordinates()[0]
+
+// The blue of OL's default editing style.
+export const EDITING_COLOR = [0, 153, 255, 1]
 
 export function invertPolygon(geometry) {
   const rings = [WORLD]
@@ -70,6 +74,12 @@ export function rgba(color, opacity) {
 export const FONT_FAMILY = 'fira_sans, sans-serif'
 
 export const HIT_TOLERANCE = 5 // pixels
+
+export const PENDING_STROKE = new Stroke({
+  color: EDITING_COLOR,
+  width: 2,
+  lineDash: [5, 5],
+})
 
 // Make sure fonts used in canvas are preloaded, otherwise it will fallback to
 // system font (if the font is not in the DOM yet; eg. the bold used in a cluster
