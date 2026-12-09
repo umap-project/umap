@@ -2083,11 +2083,11 @@ export default class App extends Utils.WithEvents {
     this.journal._undoManager.redo()
   }
 
-  async openPrinter(action) {
+  async openPrinter() {
     if (!this._printer) {
       const Printer = (await import('./printer.js')).default
       this._printer = new Printer(this)
     }
-    this._printer.open(action)
+    this._printer.open()
   }
 }

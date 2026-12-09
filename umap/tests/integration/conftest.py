@@ -125,16 +125,54 @@ def asgi_live_server(request, live_server, settings, db):
 
 
 @pytest.fixture
-def assert_screenshot(request, wait_for_loaded):
+def assert_image(request):
     update = request.config.getoption("--update-screenshots")
 
-    def assert_(locator_or_page, suffix="", clip=None, ui=True):
+    def assert_(png, suffix=""):
         # Hide this helper's frame so a failure points at the calling test line.
         __tracebackhide__ = True
         # expected screenshots are run without tiles, so in DEBUG mode trying to
         # compare screenshots will always fail.
         if not tiles_are_mocked():
             return
+        dirname = Path(__file__).parent.parent / "screenshots"
+        suffix = f"-{suffix}" if suffix else ""
+        basename = slugify(f"{request.module.__name__}.{request.node.name}{suffix}")
+        expected_filename = dirname / f"{basename}.expected.png"
+        if update:
+            expected_filename.write_bytes(png)
+            return
+        if not expected_filename.exists():
+            raise AssertionError(
+                f"Missing screenshot baseline: {expected_filename}\n"
+                "Run the tests with --update-screenshots to create it."
+            )
+        expected = Image.open(expected_filename)
+        actual = Image.open(BytesIO(png))
+        img_diff = Image.new("RGBA", expected.size)
+        mismatch = pixelmatch(
+            expected, actual, img_diff, includeAA=False, threshold=0.3
+        )
+        if mismatch:
+            actual_filename = dirname / f"{basename}.actual.png"
+            diff_filename = dirname / f"{basename}.diff.png"
+            actual_filename.write_bytes(png)
+            img_diff.save(diff_filename)
+            raise AssertionError(
+                f"Screenshot mismatch: {mismatch} pixels differ.\n"
+                f"  expected: {expected_filename}\n"
+                f"  actual:   {actual_filename}\n"
+                f"  diff:     {diff_filename}"
+            )
+
+    return assert_
+
+
+@pytest.fixture
+def assert_screenshot(wait_for_loaded, assert_image):
+    def assert_(locator_or_page, suffix="", clip=None, ui=True):
+        # Hide this helper's frame so a failure points at the calling test line.
+        __tracebackhide__ = True
         page = (
             locator_or_page.page
             if hasattr(locator_or_page, "page")
@@ -143,10 +181,6 @@ def assert_screenshot(request, wait_for_loaded):
         # Hide panels and controls for a cleaner map screenshot.
         if not ui:
             page.emulate_media(media="print")
-        dirname = Path(__file__).parent.parent / "screenshots"
-        suffix = f"-{suffix}" if suffix else ""
-        basename = slugify(f"{request.module.__name__}.{request.node.name}{suffix}")
-        expected_filename = dirname / f"{basename}.expected.png"
         wait_for_loaded(page)
         # Wait 200ms for any map repaint, so to have a stable canvas in the screenshot
         page.evaluate(
@@ -173,30 +207,6 @@ def assert_screenshot(request, wait_for_loaded):
         screenshot = locator_or_page.screenshot(animations="disabled", **kwargs)
         if not ui:
             page.emulate_media(media="screen")
-        if update:
-            expected_filename.write_bytes(screenshot)
-            return
-        if not expected_filename.exists():
-            raise AssertionError(
-                f"Missing screenshot baseline: {expected_filename}\n"
-                "Run the tests with --update-screenshots to create it."
-            )
-        expected = Image.open(expected_filename)
-        actual = Image.open(BytesIO(screenshot))
-        img_diff = Image.new("RGBA", expected.size)
-        mismatch = pixelmatch(
-            expected, actual, img_diff, includeAA=False, threshold=0.3
-        )
-        if mismatch:
-            actual_filename = dirname / f"{basename}.actual.png"
-            diff_filename = dirname / f"{basename}.diff.png"
-            actual_filename.write_bytes(screenshot)
-            img_diff.save(diff_filename)
-            raise AssertionError(
-                f"Screenshot mismatch: {mismatch} pixels differ.\n"
-                f"  expected: {expected_filename}\n"
-                f"  actual:   {actual_filename}\n"
-                f"  diff:     {diff_filename}"
-            )
+        assert_image(screenshot, suffix)
 
     return assert_
