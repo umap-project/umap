@@ -846,15 +846,6 @@ export class OLProxy {
       text.setGeometry(() => simplifyForText(geometry, this.zoom))
     }
     for (const style of rendered.style) style.setGeometry(geometry)
-    rendered.style.push(
-      new Style({
-        image: new CircleStyle({
-          radius: 6,
-          fill: new Fill({ color: properties.fillColor || properties.color }),
-          stroke: new Stroke({ color: '#fff', width: 2 }),
-        }),
-      })
-    )
     return rendered
   }
 

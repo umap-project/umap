@@ -172,3 +172,6 @@ def test_draw_route(page, live_server, tilelayer, settings, assert_screenshot):
     page.locator('#edit-route select[name="profile"]').select_option("driving-car")
     page.get_by_role("button", name="Compute route").click()
     assert_screenshot(page, suffix="by-car", ui=False)
+    page.locator(".panel.right").get_by_title("Close").click()
+    expect(page.locator(".panel.right")).to_be_hidden()
+    assert_screenshot(page, suffix="not-edited", ui=False)

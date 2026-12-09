@@ -12,7 +12,7 @@ const POINTER = createEditingStyle().Point
 export default class DrawRoute {
   constructor(map) {
     this.map = map
-    // Holds the raw Draw sketch points; the renderer displays the waypoints.
+    // Holds the raw Draw sketch points, to snap on.
     this.source = new VectorSource()
   }
 
