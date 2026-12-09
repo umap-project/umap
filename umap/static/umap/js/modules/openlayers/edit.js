@@ -16,7 +16,7 @@ import ContinueLine from './continueline.js'
 import DrawHole from './hole.js'
 import { measured } from './measure.js'
 import DrawRoute from './route.js'
-import { rgba, targetFeature } from './utils.js'
+import { PENDING_STROKE, rgba, targetFeature } from './utils.js'
 
 // Draw makes the pointer the last vertex of a line, and the one before the
 // closing vertex of a polygon ring.
@@ -38,8 +38,6 @@ function sketched(styles) {
     .map((style) => new Style({ geometry: style.getGeometry(), fill: style.getFill() }))
   const stroke = styles.find((style) => style.getStroke())?.getStroke()
   if (!stroke) return fills
-  const dashed = stroke.clone()
-  dashed.setLineDash([5, 5])
   return [
     ...fills,
     new Style({
@@ -48,7 +46,7 @@ function sketched(styles) {
     }),
     new Style({
       geometry: (olFeature) => splitAtPointer(olFeature.getGeometry()).pending,
-      stroke: dashed,
+      stroke: PENDING_STROKE,
     }),
   ]
 }
