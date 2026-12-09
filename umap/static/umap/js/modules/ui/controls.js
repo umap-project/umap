@@ -387,7 +387,7 @@ export class PrintControl extends SimpleButton {
   icon = 'icon-print'
 
   onClick() {
-    this.app.openPrinter('print')
+    this.app.openPrinter()
   }
 }
 

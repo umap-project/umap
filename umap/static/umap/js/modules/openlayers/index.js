@@ -28,6 +28,7 @@ import {
   HIT_TOLERANCE,
   invertPolygon,
   loadFonts,
+  mapToBlob,
   popupAnchor,
   readFeature,
   readGeometry,
@@ -864,6 +865,10 @@ export class OLProxy {
     } else {
       this.map.getTargetElement().requestFullscreen()
     }
+  }
+
+  toBlob(type) {
+    return mapToBlob(this.map, type)
   }
 
   async toggleLocate() {

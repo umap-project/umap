@@ -1,3 +1,4 @@
+import { Alert } from '../components/alerts/alert.js'
 import * as DOMUtils from './domutils.js'
 import { MutatingForm } from './form/builder.js'
 import { EXPORT_FORMATS } from './formatter.js'
@@ -5,6 +6,11 @@ import { translate } from './i18n.js'
 import { ControlManager } from './ui/controls.js'
 import * as Copiable from '../components/copiable.js' // Register the webcomponents copiable-input/-textarea.
 import * as Utils from './utils.js'
+
+const IMAGE_FORMATS = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+}
 
 export default class Share {
   constructor(app) {
@@ -43,7 +49,9 @@ export default class Share {
     if (this.app.properties.shortUrl) {
       shortUrl.hidden = false
     }
-    for (const format of Object.keys(EXPORT_FORMATS).concat('jpg', 'png')) {
+    for (const format of Object.keys(EXPORT_FORMATS).concat(
+      Object.keys(IMAGE_FORMATS)
+    )) {
       const button = Utils.loadTemplate(`
         <li>
           <button class="flat" type="button">
@@ -122,11 +130,26 @@ export default class Share {
   }
 
   async download(mode) {
-    if (!(mode in EXPORT_FORMATS)) {
-      this.app.openPrinter(mode)
+    if (mode in IMAGE_FORMATS) {
+      await this.downloadImage(mode)
     } else {
       const { content, filetype, filename } = await this.format(mode)
       Utils.download(content, filetype, filename)
+    }
+  }
+
+  async downloadImage(format) {
+    const filetype = IMAGE_FORMATS[format]
+    const filename = `${Utils.slugify(this.app.properties.name)}.${format}`
+    try {
+      const blob = await this.app.mapProxy.toBlob(filetype)
+      Utils.download(blob, filetype, filename)
+    } catch (error) {
+      // An image loaded from another domain without CORS taints the canvas.
+      if (error.name !== 'SecurityError') throw error
+      Alert.error(
+        translate('An image from another website prevents exporting the map as image.')
+      )
     }
   }
 }

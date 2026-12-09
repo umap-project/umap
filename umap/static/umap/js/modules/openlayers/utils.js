@@ -59,6 +59,31 @@ export function fromOLExtent(extent) {
   return transformExtent(extent, 'EPSG:3857', 'EPSG:4326')
 }
 
+export function mapToBlob(map, type) {
+  const target = map.getTargetElement()
+  const [width, height] = map.getSize()
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  return new Promise((resolve, reject) => {
+    map.once('rendercomplete', () => {
+      map.setTarget(target)
+      // OL does not re-render when switching back to a target of the same size,
+      // and the export render may have left the map's own layers empty.
+      map.render()
+      try {
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob)
+          else reject(new Error('Cannot encode map image'))
+        }, type)
+      } catch (error) {
+        reject(error)
+      }
+    })
+    map.setTarget(canvas)
+  })
+}
+
 export function rgba(color, opacity) {
   const rgba = asArray(color).slice()
   if (opacity != null) rgba[3] = opacity
