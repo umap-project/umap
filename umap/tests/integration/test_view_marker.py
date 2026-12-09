@@ -195,6 +195,27 @@ def test_should_display_tooltip_on_hover(
     expect(page.get_by_text("Foo test marker")).to_be_visible()
 
 
+def test_can_drag_map_from_hover_label(
+    live_server, map, page, bootstrap, wait_for_loaded
+):
+    map.settings["properties"]["showLabel"] = None
+    map.save()
+    page.goto(f"{live_server.url}{map.get_absolute_url()}")
+    wait_for_loaded(page)
+    page.locator("#map").hover(position={"x": 640, "y": 345})
+    label = page.get_by_text("test marker")
+    expect(label).to_be_visible()
+    url = page.url
+    # Press the mouse on the label itself, as when the pointer catches up with it.
+    box = label.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 100, y + 100, steps=10)
+    page.mouse.up()
+    expect(page).not_to_have_url(url)
+
+
 def test_should_not_hover_feature_under_a_control(
     live_server, map, page, wait_for_loaded
 ):

@@ -119,6 +119,8 @@ export class OLProxy {
     })
     this.popup.set('body', body)
     this.tooltip = new Tooltip()
+    // The hover label follows the pointer: let the pointer reach the map below.
+    this.tooltip.container.classList.add('umap-hover-label')
     this.map.addOverlay(this.popup)
     container.addEventListener('click', (event) => {
       if (event.target.closest('[data-close]')) this.app.fire('popup:close')
