@@ -364,7 +364,9 @@ export class OLProxy {
   }
 
   async render() {
-    this.focus()
+    // Focusing from within an iframe steals the focus from the host page and
+    // scrolls it to the map.
+    if (window.self === window.top) this.focus()
     await loadFonts()
     await this.initCenter()
     const updateHash = () => {
