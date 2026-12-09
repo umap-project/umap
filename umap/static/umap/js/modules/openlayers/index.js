@@ -40,6 +40,7 @@ import Tooltip from '../ui/tooltip.js'
 import { measured } from './measure.js'
 
 const POINT_ZINDEX_OFFSET = 10000
+const LABEL_ZINDEX_OFFSET = 2 * POINT_ZINDEX_OFFSET
 const HIGHLIGHT_RANK = 1e6
 
 const VERTEX_STYLE = new Style({
@@ -668,15 +669,20 @@ export class OLProxy {
         zIndexOffset: POINT_ZINDEX_OFFSET,
         editable: true,
       })
-      // Labels and text above the paths but below the markers.
       layers.path = new VectorLayer({
         source,
         style: (feature) => {
-          const { current, texts } = feature.umapStyles
-          if (isPoint(feature)) return texts
-          return [].concat(current, texts)
+          const { current, textPath } = feature.umapStyles
+          if (isPoint(feature)) return textPath
+          return [].concat(current, textPath ?? [])
         },
         editable: true,
+      })
+      layers.label = new VectorLayer({
+        source,
+        style: (feature) => feature.umapStyles.label,
+        zIndexOffset: LABEL_ZINDEX_OFFSET,
+        declutter: 'labels',
       })
     }
     this.layers[datalayer.id] = layers
@@ -739,7 +745,8 @@ export class OLProxy {
       highlight: highlight.style,
       edit: [].concat(highlight.style, VERTEX_STYLE),
       color: base.color,
-      texts: base.texts,
+      textPath: base.textPath,
+      label: base.label,
       popupOffsetY: base.popupOffsetY,
     }
     const interactive = style.interactive !== false
@@ -793,7 +800,8 @@ export class OLProxy {
       }
       return {
         style: icon.style,
-        texts,
+        textPath,
+        label,
         popupOffsetY: icon.popupOffsetY,
         color: properties.color,
       }
@@ -824,14 +832,14 @@ export class OLProxy {
           new Style({ stroke, zIndex }),
         ]
       : [new Style({ stroke, fill, zIndex })]
-    return { style, texts, popupOffsetY: 0, color: properties.color }
+    return { style, textPath, label, popupOffsetY: 0, color: properties.color }
   }
 
   // A route feature holds its waypoints, the routed line is drawn from the route.
   routeStyle(properties, route) {
     const rendered = this.style('LineString', properties)
     const geometry = readGeometry(route.geometry)
-    for (const text of rendered.texts) {
+    for (const text of [rendered.textPath, rendered.label].filter(Boolean)) {
       text.setGeometry(() => simplifyForText(geometry, this.zoom))
     }
     for (const style of rendered.style) style.setGeometry(geometry)

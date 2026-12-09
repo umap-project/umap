@@ -31,8 +31,8 @@ function spiderfyLatLng(center, index, layerCount, resolution) {
 }
 
 function memberStyle(member) {
-  const { current, texts } = member.umapStyles
-  return [].concat(current, texts)
+  const { current, textPath, label } = member.umapStyles
+  return [current, textPath, label].flat().filter(Boolean)
 }
 
 export class Spider {
