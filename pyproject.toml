@@ -94,9 +94,18 @@ artifacts = ["umap/static/umap/dist/"]
 include = [
   "/umap",
 ]
+exclude = [
+  "/umap/tests",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["umap"]
+exclude = [
+  "/umap/tests",
+  "/umap/static/umap/js/**/*.js",
+  "/umap/static/umap/unittests",
+  "/umap/static/umap/locale/*.json",
+]
 
 [tool.hatch.metadata]
 allow-direct-references = true
