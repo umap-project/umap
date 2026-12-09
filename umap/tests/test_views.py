@@ -588,6 +588,36 @@ def test_user_profile_does_not_allow_to_edit_other_fields(client, map):
     assert user.is_superuser is False
 
 
+@pytest.fixture
+def deprecated_backend_client(client, settings, user):
+    backend = "django.contrib.auth.backends.AllowAllUsersModelBackend"
+    settings.AUTHENTICATION_BACKENDS = [
+        "django.contrib.auth.backends.ModelBackend",
+        backend,
+    ]
+    settings.DEPRECATED_AUTHENTICATION_BACKENDS = [backend]
+    client.force_login(user, backend=backend)
+    return client
+
+
+@pytest.mark.django_db
+def test_deprecated_backend_redirects_map_view_to_profile(
+    deprecated_backend_client, map
+):
+    response = deprecated_backend_client.get(map.get_absolute_url(), follow=True)
+    assert response.redirect_chain == [(reverse("user_profile"), 302)]
+    assert "AllowAllUsersModelBackend" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_deprecated_backend_redirects_map_new_to_profile(
+    deprecated_backend_client, tilelayer
+):
+    response = deprecated_backend_client.get(reverse("map_new"))
+    assert response.status_code == 302
+    assert response["Location"] == reverse("user_profile")
+
+
 def test_favicon_redirection(client):
     response = client.get("/favicon.ico")
     assert response.status_code == 302
