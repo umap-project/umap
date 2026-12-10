@@ -662,11 +662,31 @@ export class OLProxy {
     if (source) source.clear()
   }
 
+  createLabelLayer(source, style = (feature) => feature.umapStyles.label) {
+    return new VectorLayer({
+      source,
+      style,
+      zIndexOffset: LABEL_ZINDEX_OFFSET,
+      declutter: 'labels',
+    })
+  }
+
+  createPathLayer(source) {
+    return new VectorLayer({
+      source,
+      style: (feature) => {
+        if (this.isPoint(feature)) return null
+        const { current, textPath } = feature.umapStyles
+        return [].concat(current, textPath ?? [])
+      },
+      editable: true,
+    })
+  }
+
   async createLayer(datalayer) {
     const source = new VectorSource()
     this.sources[datalayer.id] = source
     const layers = {}
-    const isPoint = (feature) => this.isPointGeometry(feature.getGeometry().getType())
 
     if (datalayer.Type?.type === 'Heat') {
       const { createHeatmapLayer } = await import('./heat.js')
@@ -674,34 +694,30 @@ export class OLProxy {
     } else if (datalayer.Type?.type === 'Cluster') {
       const { createClusterLayer } = await import('./cluster.js')
       layers.cluster = createClusterLayer(source, POINT_ZINDEX_OFFSET)
+      layers.label = this.createLabelLayer(source, (feature) =>
+        this.isPoint(feature) ? null : feature.umapStyles.label
+      )
+      layers.path = this.createPathLayer(source)
     } else {
       layers.point = new VectorLayer({
         source,
-        style: (feature) => (isPoint(feature) ? feature.umapStyles.current : null),
+        style: (feature) => {
+          if (!this.isPoint(feature)) return null
+          const { current, textPath } = feature.umapStyles
+          return [].concat(current, textPath ?? [])
+        },
         zIndexOffset: POINT_ZINDEX_OFFSET,
         editable: true,
       })
-      layers.path = new VectorLayer({
-        source,
-        style: (feature) => {
-          const { current, textPath } = feature.umapStyles
-          if (isPoint(feature)) return textPath
-          return [].concat(current, textPath ?? [])
-        },
-        editable: true,
-      })
-      layers.label = new VectorLayer({
-        source,
-        style: (feature) => feature.umapStyles.label,
-        zIndexOffset: LABEL_ZINDEX_OFFSET,
-        declutter: 'labels',
-      })
+      layers.path = this.createPathLayer(source)
+      layers.label = this.createLabelLayer(source)
     }
     this.layers[datalayer.id] = layers
     this.reorderLayers()
   }
 
-  isPointGeometry(type) {
+  isPoint(feature) {
+    const type = feature.getGeometry().getType()
     return type === 'Point' || type === 'MultiPoint'
   }
 
