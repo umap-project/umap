@@ -54,7 +54,7 @@ carte uMap à été intégrée :
         <body>
             <div>
                 <h1>La carte du festival</h1>
-                <iframe width="100%" height="300px" frameBorder="0" src="https://umap.openstreetmap.fr/fr/map/festival-des-3-continents_26381?scaleControl=false&miniMap=false&scrollWheelZoom=false&zoomControl=true&allowEdit=false&moreControl=true&searchControl=null&tilelayersControl=null&embedControl=null&datalayersControl=true&onLoadPanel=caption&captionBar=false"></iframe>
+                <iframe width="100%" height="300px" frameBorder="0" src="https://umap.openstreetmap.fr/fr/map/festival-des-3-continents_26381?scaleControl=false&miniMap=false&zoomControl=true&allowEdit=false&moreControl=true&searchControl=null&tilelayersControl=null&embedControl=null&datalayersControl=true&onLoadPanel=caption&captionBar=false"></iframe>
                 <p><a href="http://umap.openstreetmap.fr/fr/map/festival-des-3-continents_26381">Voir en plein écran</a></p>
                 <p>Cette carte vous est proposée par Carto’Cité :-)</p>
             </div>
@@ -66,7 +66,7 @@ d’export par défaut :
 
 <div style="border: solid 1px;">
     <h1>La carte du festival</h1>
-    <iframe width="100%" height="300px" frameBorder="0" src="https://umap.openstreetmap.fr/fr/map/festival-des-3-continents_26381?scaleControl=false&miniMap=false&scrollWheelZoom=false&zoomControl=true&allowEdit=false&moreControl=true&searchControl=null&tilelayersControl=null&embedControl=null&datalayersControl=true&onLoadPanel=caption&captionBar=false"></iframe>
+    <iframe width="100%" height="300px" frameBorder="0" src="https://umap.openstreetmap.fr/fr/map/festival-des-3-continents_26381?scaleControl=false&miniMap=false&zoomControl=true&allowEdit=false&moreControl=true&searchControl=null&tilelayersControl=null&embedControl=null&datalayersControl=true&onLoadPanel=caption&captionBar=false"></iframe>
     <p><a href="http://umap.openstreetmap.fr/fr/map/festival-des-3-continents_26381">Voir en plein écran</a></p>
     <p>Cette carte vous est proposée par Carto’Cité :-)</p>
 </div>
@@ -126,11 +126,6 @@ d’être commentées :
     choisir les calques inclus dans la carte exportée. Cette option est
     utile pour produire plusieurs cartes pour plusieurs profils
     d’utilisateurs.
--   **Autoriser le zoom avec la molette** est peu adapté si la carte est
-    intégrée dans une longue page, que les utilisateurs vont faire
-    défiler avec la molette : arrivé à la carte la page ne défilera plus
-    et la carte va effectuer un zoom arrière. Rien de grave mais ce
-    comportement peut être surprenant.
 
 !!! note
     Lorsque les options **Vue courante plutôt que vue par
@@ -141,11 +136,10 @@ d’être commentées :
 
 Voici par exemple la même carte que ci-dessus, avec une vue et un choix
 de calque différents, et la plupart des options désactivées. Il est
-possible de déplacer la carte mais pas de zoomer ni modifier les
-calques.
+possible de déplacer la carte mais pas de modifier les calques.
 
 <iframe width="600px" height="400px" frameBorder="0"
-    src="https://umap.openstreetmap.fr/fr/map/festival-des-3-continents_26381?scaleControl=false&miniMap=false&scrollWheelZoom=false&zoomControl=null&allowEdit=false&moreControl=false&searchControl=null&tilelayersControl=null&embedControl=null&datalayersControl=false&onLoadPanel=none&captionBar=false&datalayers=53329%2C53328&locateControl=null&fullscreenControl=false#15/47.2132/-1.5503"
+    src="https://umap.openstreetmap.fr/fr/map/festival-des-3-continents_26381?scaleControl=false&miniMap=false&zoomControl=null&allowEdit=false&moreControl=false&searchControl=null&tilelayersControl=null&embedControl=null&datalayersControl=false&onLoadPanel=none&captionBar=false&datalayers=53329%2C53328&locateControl=null&fullscreenControl=false#15/47.2132/-1.5503"
     ></iframe>
 
 

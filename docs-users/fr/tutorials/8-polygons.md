@@ -128,7 +128,7 @@ la zone sur laquelle clique l’utilisateur. Voici un exemple montrant les
 différents quartiers de Nantes : un clic sur un quartier ouvre la page
 correspondante du site <http://www.nantes.fr>.
 
-<iframe width="500px" height="550px" frameBorder="0" src="https://umap.openstreetmap.fr/fr/map/quartiers-de-nantes_126581?scaleControl=false&miniMap=false&scrollWheelZoom=false&zoomControl=false&allowEdit=false&moreControl=false&searchControl=null&tilelayersControl=null&embedControl=null&datalayersControl=false&onLoadPanel=undefined&captionBar=false&fullscreenControl=false&datalayers=311326#12/47.24/-1.5"></iframe>
+<iframe width="500px" height="550px" frameBorder="0" src="https://umap.openstreetmap.fr/fr/map/quartiers-de-nantes_126581?scaleControl=false&miniMap=false&zoomControl=false&allowEdit=false&moreControl=false&searchControl=null&tilelayersControl=null&embedControl=null&datalayersControl=false&onLoadPanel=undefined&captionBar=false&fullscreenControl=false&datalayers=311326#12/47.24/-1.5"></iframe>
 
 
 Voici les étapes pour réaliser cette carte.
@@ -197,7 +197,7 @@ l’utilisateur de déplacer la carte au-delà de ces limites.
 Récupérez le code de l’iframe, comme nous l’avons vu dans le
 [tutoriel précédent](7-publishing-and-permissions.md),
 en prenant soin de désactiver toutes les options d’interaction :
-boutons de zoom, zoom avec la molette, bouton « Plus », etc.
+boutons de zoom, bouton « Plus », etc.
 
 Copiez ce **code iframe** dans votre page Web, et le tour est joué !
 

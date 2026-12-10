@@ -86,7 +86,6 @@ export default class Share {
         { handler: 'Switch', label: translate('Open current feature on load') },
       ],
       'queryString.moreControl',
-      'queryString.scrollWheelZoom',
       'queryString.miniMapControl',
       'queryString.scaleControl',
       'queryString.onLoadPanel',
@@ -168,7 +167,6 @@ class IframeExporter {
     this.queryString = {
       scaleControl: false,
       miniMapControl: false,
-      scrollWheelZoom: false,
       zoomControl: true,
       editMode: 'disabled',
       moreControl: true,
@@ -189,7 +187,7 @@ class IframeExporter {
     this.queryString.onLoadPanel = this.app.getProperty('onLoadPanel')
   }
 
-  buildUrl(options) {
+  buildUrl() {
     const datalayers = []
     const { selection } = this.app
     if (this.options.viewCurrentFeature && selection.size === 1) {
@@ -209,16 +207,14 @@ class IframeExporter {
       delete this.queryString.datalayers
     }
     const currentView = this.options.currentView ? window.location.hash : ''
-    const queryString = Object.assign({}, this.queryString, options)
-    return `${this.baseUrl}?${Utils.buildQueryString(queryString)}${currentView}`
+    return `${this.baseUrl}?${Utils.buildQueryString(this.queryString)}${currentView}`
   }
 
   build() {
     const iframeUrl = this.buildUrl()
     let code = `<iframe style="width: ${this.dimensions.width}; height: ${this.dimensions.height}; border: 0;" allowfullscreen allow="geolocation" src="${iframeUrl}"></iframe>`
     if (this.options.includeFullScreenLink) {
-      const fullUrl = this.buildUrl({ scrollWheelZoom: true })
-      code += `<p><a href="${fullUrl}">${translate('See full screen')}</a></p>`
+      code += `<p><a href="${iframeUrl}">${translate('See full screen')}</a></p>`
     }
     return code
   }

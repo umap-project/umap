@@ -967,7 +967,6 @@ export default class App extends Utils.WithEvents {
       UIFields.push(`properties.${name}Control`)
     }
     UIFields = UIFields.concat([
-      'properties.scrollWheelZoom',
       'properties.miniMapControl',
       'properties.scaleControl',
       'properties.onLoadPanel',
@@ -1589,7 +1588,6 @@ export default class App extends Utils.WithEvents {
       switch (impact) {
         case 'ui':
           this.controlManager.update()
-          this.mapProxy.updateUI()
           this.browser?.redraw()
           this.topBar.redraw()
           this.bottomBar.redraw()

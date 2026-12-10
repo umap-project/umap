@@ -236,6 +236,14 @@ def test_zoom_control_on_load(map, live_server, page):
     expect(page.locator(".umap-control-zoom")).to_be_hidden()
 
 
+def test_wheel_zooms_the_map(map, live_server, page):
+    page.goto(f"{live_server.url}{map.get_absolute_url()}")
+    expect(page).to_have_url(re.compile(r".*#7/.+"))
+    page.mouse.move(640, 360)
+    page.mouse.wheel(0, 120)
+    expect(page).not_to_have_url(re.compile(r".*#7/.+"))
+
+
 def test_feature_in_query_string_has_precedence_over_onloadpanel(
     map, live_server, page
 ):
