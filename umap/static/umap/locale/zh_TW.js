@@ -22,7 +22,6 @@ registerLocale('zh_TW', {
     "All data and settings of the map": "地圖的所有資料與設定",
     "All properties are imported.": "所有物件皆已匯入",
     "Allow interactions": "允許互動",
-    "Allow scroll wheel zoom?": "允許捲動放大？",
     "always": "經常",
     "Animated transitions": "動畫轉換",
     "Are you sure you want to clone this map and all its datalayers?": "您確定要複製此地圖及所有資料圖層？",
@@ -661,5 +660,7 @@ registerLocale('zh_TW', {
     "Some rows were skipped: {reason}.": "有些列被跳過了：{reason}。",
     "Cannot import \"{filename}\": {reason}": "無法匯入\"{filename}\"：{reason}",
     "Cannot import data: {reason}": "無法匯入資料：{reason}",
-    "Display measures of selected features": "顯示選取圖徵的計算"
+    "Display measures of selected features": "顯示選取圖徵的計算",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

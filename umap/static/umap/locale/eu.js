@@ -22,7 +22,6 @@ registerLocale('eu', {
     "All data and settings of the map": "Maparen datu eta ezarpen guztiak",
     "All properties are imported.": "Propietate guztiak inportatu dira.",
     "Allow interactions": "Baimendu interakzioak",
-    "Allow scroll wheel zoom?": "Saguaren errobera erabiliz zoom egitea baimendu?",
     "always": "beti",
     "Animated transitions": "Trantsizio animatuak",
     "Are you sure you want to clone this map and all its datalayers?": "Ziur mapa hau eta bere datu-geruza guztiak klonatu nahi dituzula?",
@@ -661,5 +660,7 @@ registerLocale('eu', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

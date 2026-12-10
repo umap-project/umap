@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 17:34+0000\n"
+"POT-Creation-Date: 2026-12-10 18:25+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -33,7 +33,7 @@ msgstr ""
 msgid "name"
 msgstr ""
 
-#: models.py:64 models.py:539
+#: models.py:64 models.py:538
 msgid "description"
 msgstr ""
 
@@ -57,23 +57,23 @@ msgstr ""
 msgid "This URL points to a vector style"
 msgstr ""
 
-#: models.py:180 models.py:532
+#: models.py:180 models.py:531
 msgid "Only editable with secret edit link"
 msgstr ""
 
-#: models.py:181 models.py:533
+#: models.py:181 models.py:532
 msgid "Everyone can edit"
 msgstr ""
 
-#: models.py:184 models.py:526
+#: models.py:184 models.py:525
 msgid "Everyone"
 msgstr ""
 
-#: models.py:185 models.py:194 models.py:527
+#: models.py:185 models.py:194 models.py:526
 msgid "Editors and team only"
 msgstr ""
 
-#: models.py:186 models.py:528
+#: models.py:186 models.py:527
 msgid "Owner only"
 msgstr ""
 
@@ -93,7 +93,7 @@ msgstr ""
 msgid "Blocked"
 msgstr ""
 
-#: models.py:196 models.py:522
+#: models.py:196 models.py:521
 msgid "Deleted"
 msgstr ""
 
@@ -133,15 +133,15 @@ msgstr ""
 msgid "team"
 msgstr ""
 
-#: models.py:234 models.py:555
+#: models.py:234 models.py:554
 msgid "edit status"
 msgstr ""
 
-#: models.py:239 models.py:560
+#: models.py:239 models.py:559
 msgid "share status"
 msgstr ""
 
-#: models.py:242 models.py:550
+#: models.py:242 models.py:549
 msgid "settings"
 msgstr ""
 
@@ -153,19 +153,19 @@ msgstr ""
 msgid "This map is a template map."
 msgstr ""
 
-#: models.py:440
+#: models.py:439
 msgid "Clone of"
 msgstr ""
 
-#: models.py:521 models.py:525 models.py:531
+#: models.py:520 models.py:524 models.py:530
 msgid "Inherit"
 msgstr ""
 
-#: models.py:545
+#: models.py:544
 msgid "display on load"
 msgstr ""
 
-#: models.py:546
+#: models.py:545
 msgid "Display this layer on load."
 msgstr ""
 

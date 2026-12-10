@@ -22,7 +22,6 @@ registerLocale('sr', {
     "All data and settings of the map": "All data and settings of the map",
     "All properties are imported.": "Све поставке су увезене",
     "Allow interactions": "Дозволи интеракције",
-    "Allow scroll wheel zoom?": "Допусти увећање зумом миша",
     "always": "увек",
     "Animated transitions": "Animated transitions",
     "Are you sure you want to clone this map and all its datalayers?": "Да ли сте сигурни да желите да умножите мапу и све податке на њој?",
@@ -661,5 +660,7 @@ registerLocale('sr', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

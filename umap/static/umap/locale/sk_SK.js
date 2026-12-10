@@ -22,7 +22,6 @@ registerLocale('sk_SK', {
     "All data and settings of the map": "All data and settings of the map",
     "All properties are imported.": "Všetky vlastnosti sú naimportované.",
     "Allow interactions": "Povoliť interakcie",
-    "Allow scroll wheel zoom?": "Povoliť približovanie kolieskom myši?",
     "always": "vždy",
     "Animated transitions": "Animated transitions",
     "Are you sure you want to clone this map and all its datalayers?": "Určite chcete vytvoriť kópiu celej tejto mapy a všetkých jej vrstiev?",
@@ -661,5 +660,7 @@ registerLocale('sk_SK', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

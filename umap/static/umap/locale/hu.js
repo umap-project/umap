@@ -22,7 +22,6 @@ registerLocale('hu', {
     "All data and settings of the map": "A térkép összes adata és beállítása",
     "All properties are imported.": "Minden tulajdonság importálva lett.",
     "Allow interactions": "Interakció engedélyezése",
-    "Allow scroll wheel zoom?": "Engedélyezi-e a görgetést nagyításkor?",
     "always": "mindig",
     "Animated transitions": "Animált áttűnések",
     "Are you sure you want to clone this map and all its datalayers?": "Biztosan klónozod a térképet és az összes adatrétegét?",
@@ -661,5 +660,7 @@ registerLocale('hu', {
     "Some rows were skipped: {reason}.": "Néhány sor ki lett hagyva: {reason}.",
     "Cannot import \"{filename}\": {reason}": "A(z) {filename} nem importálható: {reason}",
     "Cannot import data: {reason}": "Az adatok nem importálhatók: {reason}",
-    "Display measures of selected features": "Kijelölt objektumok méretének megjelenítése"
+    "Display measures of selected features": "Kijelölt objektumok méretének megjelenítése",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

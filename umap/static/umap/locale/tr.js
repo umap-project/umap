@@ -22,7 +22,6 @@ registerLocale('tr', {
     "All data and settings of the map": "All data and settings of the map",
     "All properties are imported.": "Tüm özellikler içe aktarılır.",
     "Allow interactions": "Etkileşimlere izin ver",
-    "Allow scroll wheel zoom?": "Kaydırma tekerleği yakınlaştırmasına izin verilsin mi?",
     "always": "her zaman",
     "Animated transitions": "Animated transitions",
     "Are you sure you want to clone this map and all its datalayers?": "Bu haritayı ve tüm veri katmanlarını klonlamak istediğinizden emin misiniz?",
@@ -661,5 +660,7 @@ registerLocale('tr', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

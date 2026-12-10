@@ -22,7 +22,6 @@ registerLocale('ca', {
     "All data and settings of the map": "Totes les dades i configuracions del mapa",
     "All properties are imported.": "S'han importat totes les propietats",
     "Allow interactions": "Permetre interaccions",
-    "Allow scroll wheel zoom?": "Voleu permetre el zoom amb la roda de desplaçament?",
     "always": "sempre",
     "Animated transitions": "Transicions animades",
     "Are you sure you want to clone this map and all its datalayers?": "Esteu segur de voler clonar aquest mapa i totes les capes de dades?",
@@ -661,5 +660,7 @@ registerLocale('ca', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

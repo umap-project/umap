@@ -18,7 +18,6 @@
     "All data and settings of the map": "Alle kortets data og indstillinger",
     "All properties are imported.": "Alle egenskaber er importeret.",
     "Allow interactions": "Tillad interaktioner",
-    "Allow scroll wheel zoom?": "Tillad zoom med scrollhjul?",
     "always": "altid",
     "Animated transitions": "Animerede overgange",
     "Are you sure you want to clone this map and all its datalayers?": "Er du sikker på du vil klone dette kort og alle dets datalag?",
@@ -657,5 +656,7 @@
     "Some rows were skipped: {reason}.": "Nogle rækker blev sprunget over: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Kan ikke importere \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Kan ikke importere data: {reason}",
-    "Display measures of selected features": "Vis mål for valgte objekter"
+    "Display measures of selected features": "Vis mål for valgte objekter",
+    "An image from another website prevents exporting the map as image.": "Et billede fra et andet websted forhindrer, at kortet kan eksporteres som billede.",
+    "Continue route": "Continue route"
 }

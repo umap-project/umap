@@ -22,7 +22,6 @@ registerLocale('no', {
     "All data and settings of the map": "All data and settings of the map",
     "All properties are imported.": "Alle egenskaper er importert",
     "Allow interactions": "Tillat interaksjoner",
-    "Allow scroll wheel zoom?": "Tillat rulling med zoom-hjulet?",
     "always": "alltid",
     "Animated transitions": "Animated transitions",
     "Are you sure you want to clone this map and all its datalayers?": "Er du sikker på at du vil klone dette kartet og alle tilhørende datalag?",
@@ -661,5 +660,7 @@ registerLocale('no', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

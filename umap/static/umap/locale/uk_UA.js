@@ -22,7 +22,6 @@ registerLocale('uk_UA', {
     "All data and settings of the map": "All data and settings of the map",
     "All properties are imported.": "Усі параметри імпортовано.",
     "Allow interactions": "Дозволити взаємодію",
-    "Allow scroll wheel zoom?": "Дозволити зміну масштабу колесом миші?",
     "always": "завжди",
     "Animated transitions": "Animated transitions",
     "Are you sure you want to clone this map and all its datalayers?": "Ви впевнені, що бажаєте скопіювати цю мапу з її усіма даними",
@@ -661,5 +660,7 @@ registerLocale('uk_UA', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

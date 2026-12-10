@@ -22,7 +22,6 @@ registerLocale('de', {
     "All data and settings of the map": "Alle Daten und Karteneinstellungen",
     "All properties are imported.": "Alle Merkmale wurden importiert.",
     "Allow interactions": "Interaktionen erlauben",
-    "Allow scroll wheel zoom?": "Zoomen mit dem Mausrad erlauben?",
     "always": "immer",
     "Animated transitions": "Animierte Übergänge",
     "Are you sure you want to clone this map and all its datalayers?": "Möchtest du die Karte und ihre Datenebenen wirklich duplizieren?",
@@ -661,5 +660,7 @@ registerLocale('de', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

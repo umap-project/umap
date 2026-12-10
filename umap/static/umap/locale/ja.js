@@ -22,7 +22,6 @@ registerLocale('ja', {
     "All data and settings of the map": "地図のすべてのデータと設定",
     "All properties are imported.": "すべてのプロパティがインポートされました。",
     "Allow interactions": "インタラクションを有効にする",
-    "Allow scroll wheel zoom?": "マウスホイールでのズームを許可しますか？",
     "always": "常時",
     "Animated transitions": "アニメーション付きの切り替え",
     "Are you sure you want to clone this map and all its datalayers?": "すべてのデータレイヤーを含めて、この地図を複製しますか？",
@@ -661,5 +660,7 @@ registerLocale('ja', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

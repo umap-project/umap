@@ -22,7 +22,6 @@ registerLocale('is', {
     "All data and settings of the map": "All data and settings of the map",
     "All properties are imported.": "Öll eigindi voru flutt inn.",
     "Allow interactions": "Leyfa gagnvirkni",
-    "Allow scroll wheel zoom?": "Leyfa aðdrátt með skrunhjóli?",
     "always": "alltaf",
     "Animated transitions": "Millifærslur með hreyfingu",
     "Are you sure you want to clone this map and all its datalayers?": "Ertu viss um að þú viljir klóna þetta kort og allar gagnaþekjur þess?",
@@ -661,5 +660,7 @@ registerLocale('is', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

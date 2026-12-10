@@ -22,7 +22,6 @@ registerLocale('fa_IR', {
     "All data and settings of the map": "همهٔ داده‌ها و تنظیمات نقشه",
     "All properties are imported.": "همه ویژگی‌ها درون‌برد شد.",
     "Allow interactions": "اجازهٔ تعامل دهید",
-    "Allow scroll wheel zoom?": "زوم با چرخانک موشواره مجاز باشد؟",
     "always": "همیشه",
     "Animated transitions": "گذارهای پویانما",
     "Are you sure you want to clone this map and all its datalayers?": "آیا از این نقشه و همهٔ لایه‌های دادهٔ آن همانند می‌سازید؟",
@@ -661,5 +660,7 @@ registerLocale('fa_IR', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

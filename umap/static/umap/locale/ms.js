@@ -22,7 +22,6 @@ registerLocale('ms', {
     "All data and settings of the map": "Semua data dan tetapan peta",
     "All properties are imported.": "Semua ciri-ciri telah diimport.",
     "Allow interactions": "Benarkan interaksi",
-    "Allow scroll wheel zoom?": "Benarkan zum dengan roda tatal?",
     "always": "sentiasa",
     "Animated transitions": "Transisi beranimasi",
     "Are you sure you want to clone this map and all its datalayers?": "Adakah anda ingin klon peta ini serta semua lapisan datanya?",
@@ -661,5 +660,7 @@ registerLocale('ms', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

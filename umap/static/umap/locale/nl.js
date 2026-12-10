@@ -22,7 +22,6 @@ registerLocale('nl', {
     "All data and settings of the map": "Alle data en instellingen van de kaart",
     "All properties are imported.": "Alle eigenschappen zijn geïmporteerd",
     "Allow interactions": "Sta interactie toe",
-    "Allow scroll wheel zoom?": "Zoomen met scrollwiel toestaan?",
     "always": "altijd",
     "Animated transitions": "Geavanceerde overgangen",
     "Are you sure you want to clone this map and all its datalayers?": "Weet je zeker dat je deze kaart en alle gegevenslagen wil klonen?",
@@ -661,5 +660,7 @@ registerLocale('nl', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })

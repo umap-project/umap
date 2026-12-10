@@ -18,7 +18,6 @@
     "All data and settings of the map": "All data and settings of the map",
     "All properties are imported.": "모든 속성이 삽입되었습니다.",
     "Allow interactions": "상호 작용 허용",
-    "Allow scroll wheel zoom?": "마우스 휠로 확대/축소할 수 있도록 하시겠습니까?",
     "always": "항상",
     "Animated transitions": "Animated transitions",
     "Are you sure you want to clone this map and all its datalayers?": "정말 이 지도와 모든 데이터 레이어를 복제하시겠습니까?",
@@ -657,5 +656,7 @@
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 }

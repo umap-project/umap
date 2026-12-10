@@ -22,7 +22,6 @@ registerLocale('ru', {
     "All data and settings of the map": "All data and settings of the map",
     "All properties are imported.": "Все свойства импортированы.",
     "Allow interactions": "Разрешить взаимодействие",
-    "Allow scroll wheel zoom?": "Разрешить изменение масштаба колесом мыши?",
     "always": "всегда",
     "Animated transitions": "Animated transitions",
     "Are you sure you want to clone this map and all its datalayers?": "Вы уверены, что хотите скопировать эту карту и все её слои данных?",
@@ -661,5 +660,7 @@ registerLocale('ru', {
     "Some rows were skipped: {reason}.": "Some rows were skipped: {reason}.",
     "Cannot import \"{filename}\": {reason}": "Cannot import \"{filename}\": {reason}",
     "Cannot import data: {reason}": "Cannot import data: {reason}",
-    "Display measures of selected features": "Display measures of selected features"
+    "Display measures of selected features": "Display measures of selected features",
+    "An image from another website prevents exporting the map as image.": "An image from another website prevents exporting the map as image.",
+    "Continue route": "Continue route"
 })
