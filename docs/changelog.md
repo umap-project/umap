@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.0.0-beta-3 - 2026-12-10
+
+* do not show route waypoints in view mode by @yohanboniface in #3610
+* do not allow editing the geometry of a route by @yohanboniface in #3611
+* allow to continue a route by @yohanboniface in #3612
+* limit the size of the popup on small screens by @yohanboniface in #3613
+* fit the button in the edit header in small screen by @yohanboniface in #3614
+* render lines and polygon in cluster layers by @yohanboniface in #3615
+* activate scrollwheelzoom on click only in iframe mode in #3616
+
 ## 4.0.0-beta-2 - 2026-12-09
 
 * draw a dashed line while drawing a route by @yohanboniface in #3600
