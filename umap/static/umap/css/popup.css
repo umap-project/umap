@@ -130,11 +130,10 @@ address span {
 }
 
 @media all and (max-width: 480px) {
+    .umap-popup {
+        width: 250px;
+    }
     .umap-popup-large iframe {
         min-width: 300px;
-    }
-
-    .umap-popup-large .umap-popup aside {
-        width: 300px;
     }
 }
