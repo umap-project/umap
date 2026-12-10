@@ -122,7 +122,11 @@ export default class Editor {
     const edited = this.proxy.edited
     // In a cluster layer, a marker is drawn by a copy standing for it.
     this.translate = new Translate({
-      filter: (drawn) => edited.getArray().includes(targetFeature(drawn)),
+      filter: (drawn) => {
+        const target = targetFeature(drawn)
+        // A route is only moved through its waypoints.
+        return edited.getArray().includes(target) && !target.get('route')
+      },
     })
     this.map.addInteraction(this.translate)
     this.translate.on('translatestart', () => this.proxy.hideOverlays())

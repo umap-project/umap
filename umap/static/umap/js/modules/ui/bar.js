@@ -390,7 +390,11 @@ export class EditBar extends WithTemplate {
     const { selection } = this.app
     const [feature] = selection.features
     const single = selection.size === 1 && selection.isEdited(feature)
-    this.elements.multiline.hidden = !(single && feature instanceof LineString)
+    this.elements.multiline.hidden = !(
+      single &&
+      feature instanceof LineString &&
+      !feature.isRoute()
+    )
     this.elements.multipolygon.hidden = !(single && feature instanceof Polygon)
     this.elements.caption.hidden = this.app.properties.editMode !== 'advanced'
     this.elements.import.hidden = this.app.properties.editMode !== 'advanced'

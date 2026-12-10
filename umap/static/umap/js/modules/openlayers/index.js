@@ -729,9 +729,7 @@ export class OLProxy {
   }
 
   redrawFeature(olFeature, geojson) {
-    if (geojson.route) {
-      olFeature.setGeometry(readGeometry(geojson.geometry))
-    }
+    olFeature.setGeometry(readGeometry(geojson.geometry))
     this.applyGeojson(olFeature, geojson)
   }
 

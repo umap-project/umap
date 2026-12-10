@@ -615,15 +615,6 @@ class Feature {
     // Per-feature values a Type computes as feature attributes (vs style), e.g. the heat weight.
     const attributes = this.datalayer.computed?.attributes?.[this.id]
     if (attributes) geojson.properties = { ...geojson.properties, ...attributes }
-    const route = geojson.properties._umap_options?.route
-    if (route) {
-      geojson.route = route
-      geojson.route.geometry = geojson.geometry
-      geojson.geometry = {
-        type: 'MultiPoint',
-        coordinates: route.coordinates,
-      }
-    }
     // Renderer should not access those property directly.
     delete geojson.properties._umap_options
     return geojson
@@ -1057,6 +1048,20 @@ export class LineString extends Path {
     return other instanceof LineString
   }
 
+  // A route is rendered and edited through its waypoints.
+  toRenderer() {
+    const geojson = super.toRenderer()
+    if (this.isRoute()) {
+      const route = this.properties._umap_options.route
+      geojson.route = { ...route, geometry: geojson.geometry }
+      geojson.geometry = {
+        type: 'MultiPoint',
+        coordinates: route.coordinates,
+      }
+    }
+    return geojson
+  }
+
   getContextMenu(event) {
     const items = super.getContextMenu(event)
     items.push({
@@ -1215,7 +1220,7 @@ export class LineString extends Path {
   getDrawingTools(event) {
     const items = super.getDrawingTools(event)
     const end = event.vertex && this.lineEndAt(event.vertex)
-    if (end && this.app.selection.isEdited(this)) {
+    if (end && this.app.selection.isEdited(this) && !this.isRoute()) {
       items.push({
         title: this.app.help.displayLabel('CONTINUE_LINE', false),
         icon: 'icon-continue-line',
@@ -1227,7 +1232,7 @@ export class LineString extends Path {
           }),
       })
     }
-    if (!this.isMulti() && this.coordinates.length > 2) {
+    if (!this.isRoute() && !this.isMulti() && this.coordinates.length > 2) {
       items.push({
         title: translate('Split line'),
         icon: 'icon-split-line',
