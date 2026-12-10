@@ -183,6 +183,11 @@ export class OLProxy {
     await this.editor?.startContinueLine(olFeature, index, atStart)
   }
 
+  async continueRoute({ featureId, sourceId, atStart }) {
+    const olFeature = this.sources[sourceId].getFeatureById(featureId)
+    await this.editor?.continueRoute(olFeature, atStart)
+  }
+
   proxyOutgoingEvents() {
     this.app.on('map:resize', () => this.map.updateSize())
     this.app.on('draw:start', async (event) => await this.startDrawing(event.detail))
@@ -193,6 +198,10 @@ export class OLProxy {
       async (event) => await this.startContinueLine(event.detail)
     )
     this.app.on('draw:route', async () => await this.editor?.startRoute())
+    this.app.on(
+      'draw:continueroute',
+      async (event) => await this.continueRoute(event.detail)
+    )
     this.app.on('map:view:set', (event) => {
       const { easing, zoom, coordinates, callback } = event.detail
       this.setView({ coordinates, zoom, easing, callback })

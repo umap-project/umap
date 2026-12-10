@@ -1209,7 +1209,9 @@ export class LineString extends Path {
   }
 
   lineEndAt(vertex) {
-    const lines = this.isMulti() ? this.coordinates : [this.coordinates]
+    let lines = this.isMulti() ? this.coordinates : [this.coordinates]
+    // A route is edited through its waypoints.
+    if (this.isRoute()) lines = [this.properties._umap_options.route.coordinates]
     for (const [index, line] of lines.entries()) {
       if (GeoUtils.sameCoordinates(line[0], vertex)) return { index, atStart: true }
       if (GeoUtils.sameCoordinates(line.at(-1), vertex))
@@ -1220,17 +1222,21 @@ export class LineString extends Path {
   getDrawingTools(event) {
     const items = super.getDrawingTools(event)
     const end = event.vertex && this.lineEndAt(event.vertex)
-    if (end && this.app.selection.isEdited(this) && !this.isRoute()) {
-      items.push({
-        title: this.app.help.displayLabel('CONTINUE_LINE', false),
-        icon: 'icon-continue-line',
-        action: () =>
-          this.app.fire('draw:continueline', {
-            featureId: this.id,
-            sourceId: this.datalayer.id,
-            ...end,
-          }),
-      })
+    if (end && this.app.selection.isEdited(this)) {
+      const detail = { featureId: this.id, sourceId: this.datalayer.id, ...end }
+      if (this.isRoute()) {
+        items.push({
+          title: translate('Continue route'),
+          icon: 'icon-continue-line',
+          action: () => this.app.fire('draw:continueroute', detail),
+        })
+      } else {
+        items.push({
+          title: this.app.help.displayLabel('CONTINUE_LINE', false),
+          icon: 'icon-continue-line',
+          action: () => this.app.fire('draw:continueline', detail),
+        })
+      }
     }
     if (!this.isRoute() && !this.isMulti() && this.coordinates.length > 2) {
       items.push({
