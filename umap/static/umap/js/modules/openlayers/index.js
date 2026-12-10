@@ -1,6 +1,7 @@
 import Collection from 'ol/Collection.js'
 import { altKeyOnly, altShiftKeysOnly, noModifierKeys } from 'ol/events/condition.js'
 import MultiPoint from 'ol/geom/MultiPoint.js'
+import { defaults as defaultInteractions } from 'ol/interaction/defaults.js'
 import MouseWheelZoom from 'ol/interaction/MouseWheelZoom.js'
 import VectorLayer from 'ol/layer/Vector.js'
 import { default as OLMap } from 'ol/Map.js'
@@ -81,6 +82,9 @@ export class OLProxy {
     this.map = new OLMap({
       target: element,
       controls: [],
+      interactions: defaultInteractions({ mouseWheelZoom: false }).extend([
+        new MouseWheelZoom({ onFocusOnly: app.isEmbed }),
+      ]),
     })
     // Shares the selected features: measures follow them as they are selected,
     // unselected or modified.
@@ -92,10 +96,6 @@ export class OLProxy {
       zIndex: Number.POSITIVE_INFINITY,
     })
     this.map.addLayer(this.measureLayer)
-    this.mouseWheelZoom = this.map
-      .getInteractions()
-      .getArray()
-      .find((interaction) => interaction instanceof MouseWheelZoom)
     this.tilelayers = new TileLayerManager(this)
 
     this.map.on('pointermove', (event) => this.onPointerMove(event))
@@ -375,7 +375,7 @@ export class OLProxy {
   async render() {
     // Focusing from within an iframe steals the focus from the host page and
     // scrolls it to the map.
-    if (window.self === window.top) this.focus()
+    if (!this.app.isEmbed) this.focus()
     await loadFonts()
     await this.initCenter()
     const updateHash = () => {
@@ -406,11 +406,6 @@ export class OLProxy {
     })
     await this.tilelayers.init(this.app.properties.tilelayers)
     this.handleLimitBounds()
-    this.updateUI()
-  }
-
-  updateUI() {
-    this.mouseWheelZoom.setActive(this.app.getProperty('scrollWheelZoom'))
   }
 
   setDefaultCenter() {
@@ -811,6 +806,7 @@ export class OLProxy {
 
   closePopup() {
     this.popup.setPosition(undefined)
+    this.focus()
   }
 
   style(type, properties) {

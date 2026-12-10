@@ -276,7 +276,6 @@ class Map(NamedModel):
                 "STATIC_URL": settings.STATIC_URL,
                 "editMode": "disabled",
                 "hash": False,
-                "scrollWheelZoom": False,
                 "noControl": True,
                 "id": self.pk,
                 "schema": self.extra_schema,

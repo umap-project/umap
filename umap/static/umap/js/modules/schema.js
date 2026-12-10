@@ -490,12 +490,6 @@ export const SCHEMA = {
     label: translate('Do you want to display the scale control?'),
     default: true,
   },
-  scrollWheelZoom: {
-    type: Boolean,
-    impacts: ['ui'],
-    label: translate('Allow scroll wheel zoom?'),
-    default: true,
-  },
   searchControl: {
     type: Boolean,
     impacts: ['ui'],

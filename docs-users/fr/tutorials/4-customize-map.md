@@ -145,14 +145,8 @@ d’autres éléments venant *habiller* la carte :
 
 ![umap_properties_bottom.jpg](../../static/tutoriels/4-je-modifie-et-personnalise-ma-carte/umap_properties_bottom.jpg)
 
-Quelques remarques :
-
--   si vous cachez les boutons de zoom **et** désactivez le zoom avec la
-    molette de la souris, les utilisateurs ne pourront ni zoomer ni
-    dézoomer … sauf à découvrir le menu accessible avec un clic droit
-    sur la carte.
--   les boutons de navigation en bas des popups permettent de faire
-    défiler les éléments de la carte
+Remarque : les boutons de navigation en bas des popups permettent de
+faire défiler les éléments de la carte.
 
 
 ### 4. Copier ou supprimer une carte
