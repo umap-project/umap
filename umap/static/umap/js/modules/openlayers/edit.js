@@ -240,6 +240,17 @@ export default class Editor {
     else if (finished) route.edit()
   }
 
+  async continueRoute(olFeature, atStart) {
+    if (this.activeDrawing) return
+    const drawRoute = new DrawRoute(this.map)
+    const route = this.proxy.getFeatureById(olFeature.getId())
+    const waypoints = olFeature.getGeometry().getCoordinates()
+    const onFinished = drawRoute.start(route, waypoints, atStart)
+    this.activeDrawing = drawRoute.draw
+    await onFinished
+    this.endDrawing()
+  }
+
   async startHole(olFeature) {
     const drawHole = new DrawHole(
       this.map,

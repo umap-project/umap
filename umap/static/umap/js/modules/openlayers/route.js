@@ -16,8 +16,10 @@ export default class DrawRoute {
     this.source = new VectorSource()
   }
 
-  start(feature) {
+  start(feature, waypoints = [], atStart = false) {
     this.feature = feature
+    this.atStart = atStart
+    this.waypoints = atStart ? [...waypoints].reverse() : [...waypoints]
     this.draw = new Draw({
       source: this.source,
       type: 'Point',
@@ -30,7 +32,6 @@ export default class DrawRoute {
     this.removeKey = this.map.getInteractions().on('remove', (event) => {
       if (event.element === this.draw) this.stop()
     })
-    this.waypoints = []
     return new Promise((resolve) => {
       this.resolve = resolve
       this.draw.on('drawend', (event) => {
@@ -59,6 +60,7 @@ export default class DrawRoute {
       return true
     }
     this.waypoints.push(coordinate)
-    this.feature.setRoute(Array.from(this.waypoints, (coord) => toLonLat(coord)))
+    const waypoints = this.atStart ? this.waypoints.toReversed() : this.waypoints
+    this.feature.setRoute(waypoints.map((coord) => toLonLat(coord)))
   }
 }
