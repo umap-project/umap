@@ -304,7 +304,8 @@ export class OLProxy {
       maxZoom: this.view.getMaxZoom(),
       projection: this.view.getProjection(),
     }
-    this.limitExtent = bbox.some(Number.isNaN) ? undefined : toOLExtent(bbox)
+    const extent = toOLExtent(bbox)
+    this.limitExtent = extent.every(Number.isFinite) ? extent : undefined
     if (this.limitExtent) {
       options.extent = this.limitExtent
       const resolution = this.view.getResolutionForExtent(

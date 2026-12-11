@@ -300,3 +300,20 @@ def test_limitbounds(map, live_server, new_page, tilelayer):
 
     # We should still be in the limitBounds center
     expect(page).to_have_url(re.compile(r".*#10/42\..+/1\..+"))
+
+
+def test_limitbounds_beyond_the_poles(map, live_server, page, tilelayer):
+    map.settings["properties"]["limitBounds"] = {
+        "east": 200.960938,
+        "west": -200.039063,
+        "north": 90.200926,
+        "south": -75.356995,
+    }
+    map.settings["properties"]["zoom"] = 3
+    map.settings["geometry"] = {
+        "type": "Point",
+        "coordinates": [-12.1, 43.1],
+    }
+    map.save()
+    page.goto(f"{live_server.url}{map.get_absolute_url()}")
+    expect(page).to_have_url(re.compile(r".*#3/43\..+/-12\..+"))
