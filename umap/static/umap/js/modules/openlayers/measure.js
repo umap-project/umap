@@ -9,7 +9,6 @@ import * as DOMUtils from '../domutils.js'
 import * as TextUtils from '../textutils.js'
 import { FONT_FAMILY, rgba } from './utils.js'
 
-
 // Do not show measure for lines too complex.
 const MAX_MEASURE_SEGMENTS = 20
 

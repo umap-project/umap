@@ -51,6 +51,7 @@ export const SCHEMA = {
   },
   color: {
     type: String,
+    validate: isColor,
     impacts: ['data'],
     label: translate('color'),
     helpEntries: ['colorValue'],
@@ -151,6 +152,7 @@ export const SCHEMA = {
   },
   fillColor: {
     type: String,
+    validate: isColor,
     impacts: ['data'],
     label: translate('fill color'),
     helpEntries: ['fillColor'],
@@ -567,6 +569,7 @@ export const SCHEMA = {
   },
   textPathColor: {
     type: String,
+    validate: isColor,
     impacts: ['data'],
     label: translate('Text color'),
     inheritable: true,
@@ -734,19 +737,23 @@ export function isValidValue(value, field, schema) {
   const spec = (schema || SCHEMA)[field]
   const choices = spec?.choices
   const type = spec?.type
-  if (choices) {
-    return choices.map(([key, value]) => key).includes(value)
-  } else if (spec?.nullable && value === null) {
-    return true
-  } else if (typeof type === 'function') {
-    return value?.constructor === type
-  }
-  return true
+  if (choices) return choices.map(([key, value]) => key).includes(value)
+  if (spec?.nullable && value === null) return true
+  if (typeof type === 'function' && value?.constructor !== type) return false
+  return spec?.validate?.(value) ?? true
 }
 
-// A variable left unresolved gives the default value of the field.
+// A variable left unresolved, or resolved to an invalid value, gives the default
+// value of the field.
 export function resolveVariables(str, field, data) {
   if (!hasVar(str)) return str
   const resolved = greedyTemplate(str, data, true)
-  return hasVar(resolved) ? SCHEMA[field]?.default : resolved
+  const spec = SCHEMA[field]
+  const valid = !hasVar(resolved) && (spec?.validate?.(resolved) ?? true)
+  return valid ? resolved : spec?.default
+}
+
+function isColor(value) {
+  // In unit tests (Node), CSS is undefined: let the value through.
+  return hasVar(value) || (globalThis.CSS?.supports('color', value) ?? true)
 }
