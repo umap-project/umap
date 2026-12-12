@@ -260,3 +260,34 @@ def test_add_filter_on_map_field(live_server, openmap, page):
     assert saved.settings["properties"]["filters"] == [
         {"fieldKey": "mynumber", "widget": "MinMax", "label": "My Fun Filter"}
     ]
+
+
+def test_current_map_view_filter_keeps_the_open_table_layer(
+    live_server, openmap, page, wait_for_loaded
+):
+    DataLayerFactory(map=openmap, rank=0)
+    outside = {
+        **DATALAYER_DATA["features"][1],
+        "geometry": {"type": "Point", "coordinates": [176.1, -38.6]},
+    }
+    layer = DataLayerFactory(
+        map=openmap,
+        rank=1,
+        data={**DATALAYER_DATA, "features": [DATALAYER_DATA["features"][0], outside]},
+    )
+    page.goto(f"{live_server.url}{openmap.get_absolute_url()}?edit#6/48.093/1.890")
+    wait_for_loaded(page)
+    page.get_by_role("button", name="Manage layers").click()
+    page.locator(f'.panel details[data-id="{layer.pk}"]').get_by_title(
+        "Edit properties in a table"
+    ).click()
+    table = page.locator(".panel.full table")
+    expect(table.locator("tbody tr")).to_have_count(2)
+    page.get_by_role("button", name="Filter data").click()
+    current_view = page.get_by_text("Current map view", exact=True)
+    current_view.click()
+    expect(table.locator("tbody tr")).to_have_count(1)
+    expect(table.get_by_text("Point 2", exact=True)).to_be_visible()
+    expect(table.get_by_text("Point 1", exact=True)).to_have_count(0)
+    current_view.click()
+    expect(table.get_by_text("Point 1", exact=True)).to_be_visible()
