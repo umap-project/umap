@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.0.0-beta-4 - 2026-12-12
+
+* do not try to use invalid limit bounds by @yohanboniface in #3623
+* do not fail on invalid colour by @yohanboniface in #3622
+
 ## 4.0.0-beta-3 - 2026-12-10
 
 * do not show route waypoints in view mode by @yohanboniface in #3610
