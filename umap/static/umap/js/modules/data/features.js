@@ -44,7 +44,7 @@ class Feature {
     const text = source.getDynamicProperty('textPath')
     if (text) {
       const color =
-        source.getProperty('textPathColor') || source.getDynamicProperty('color')
+        source.getDynamicProperty('textPathColor') || source.getDynamicProperty('color')
       style.textPath = {
         text,
         repeat: source.getProperty('textPathRepeat'),
