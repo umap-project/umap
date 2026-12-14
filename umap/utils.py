@@ -281,21 +281,66 @@ def validate_url(request):
     return url
 
 
+def is_public_ip(ip_str):
+    """Return True if `ip_str` is a public, globally-routable address.
+
+    Rejects loopback, private (10/8, 172.16/12, 192.168/16, fc00::/7),
+    link-local, CGNAT (100.64/10 — Tailscale defaults, EKS pods, Alibaba
+    Cloud metadata), multicast, reserved and unspecified ranges, unwrapping
+    IPv4-mapped IPv6 addresses first. Note that `is_private` alone is not
+    enough: it misses CGNAT and multicast.
+    """
+    try:
+        addr = ipaddress.ip_address(ip_str)
+    except ValueError:
+        return False
+    if addr.version == 6 and addr.ipv4_mapped is not None:
+        addr = addr.ipv4_mapped
+    return not (
+        not addr.is_global
+        or addr.is_private
+        or addr.is_loopback
+        or addr.is_link_local
+        or addr.is_multicast
+        or addr.is_reserved
+        or addr.is_unspecified
+    )
+
+
+def pin_public_ip(hostname):
+    """Validate `hostname` and return an IP address safe to connect to.
+
+    Every resolved address must be public: an attacker controlling DNS can
+    answer with a public address for one lookup and a private one for the
+    next (DNS rebinding), so a single public answer does not make the name
+    safe. Returns the first resolved address.
+    """
+    try:
+        addr = ipaddress.ip_address(hostname)
+    except ValueError:
+        try:
+            results = socket.getaddrinfo(hostname, None)
+        except socket.gaierror as err:
+            raise ValueError(err)
+        if not results:
+            raise ValueError(f"No address for {hostname}")
+        for ip in {r[4][0] for r in results}:
+            if not is_public_ip(ip):
+                raise ValueError(f"Non-public IP {ip} for {hostname}")
+        return results[0][4][0]
+    if not is_public_ip(str(addr)):
+        raise ValueError(f"Non-public IP: {hostname}")
+    return str(addr)
+
+
 def assert_public_ip(hostname):
-    """Resolve `hostname` and reject it if any address is a private IP.
+    """Resolve `hostname` and reject it if any address is not public.
 
     Used both to validate the initial proxied URL and to re-check every hop
     while following redirects, so an open redirect to an internal address
     (loopback, cloud metadata...) cannot be reached.
     """
-    try:
-        results = socket.getaddrinfo(hostname, None)
-    except socket.gaierror as err:
-        raise ValueError(err)
-    all_ips = set(r[4][0] for r in results)
-    for ip in all_ips:
-        if ipaddress.ip_address(ip).is_private:
-            raise ValueError(f"Private IP: {ip}")
+    pin_public_ip(hostname)
 
 
 def layers_tree(layers, keep_ids=True):
