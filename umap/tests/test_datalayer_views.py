@@ -95,6 +95,34 @@ def test_cannot_get_datalayer_if_private_and_owner(client, settings, datalayer, 
     assert response.status_code == 200
 
 
+def test_cannot_read_datalayer_through_another_map(client, datalayer, map):
+    # A layer is only readable through the map it belongs to, not through
+    # any other (viewable) map id.
+    map.share_status = Map.PUBLIC
+    map.save()
+    other_map = MapFactory(owner=map.owner)
+    other_map.share_status = Map.PUBLIC
+    other_map.save()
+    url = reverse("datalayer_view", args=(other_map.pk, datalayer.pk))
+    assert client.get(url).status_code == 403
+    url = reverse("datalayer_versions", args=(other_map.pk, datalayer.pk))
+    assert client.get(url).status_code == 403
+    url = reverse("datalayer_version", args=(other_map.pk, datalayer.pk, "1"))
+    assert client.get(url).status_code == 403
+
+
+def test_cannot_read_deleted_datalayer(client, datalayer, map):
+    map.share_status = Map.PUBLIC
+    map.save()
+    datalayer.move_to_trash()
+    url = reverse("datalayer_view", args=(map.pk, datalayer.pk))
+    assert client.get(url).status_code == 404
+    url = reverse("datalayer_versions", args=(map.pk, datalayer.pk))
+    assert client.get(url).status_code == 404
+    url = reverse("datalayer_version", args=(map.pk, datalayer.pk, "1"))
+    assert client.get(url).status_code == 404
+
+
 def test_gzip_should_be_created_if_accepted(client, datalayer, map, post_data):
     map.share_status = Map.PUBLIC
     map.save()

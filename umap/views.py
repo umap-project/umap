@@ -1298,6 +1298,18 @@ class MapAnonymousEditUrl(RedirectView):
 class DataLayerView(BaseDetailView):
     model = DataLayer
 
+    def get_queryset(self):
+        # The URL carries the map id: only serve layers of this map, and
+        # skip the ones in the trash.
+        return (
+            super()
+            .get_queryset()
+            .filter(
+                map_id=self.kwargs["map_id"],
+                share_status=DataLayer.INHERIT,
+            )
+        )
+
     @property
     def accepts_gzip(self):
         return settings.UMAP_GZIP and re_accepts_gzip.search(
@@ -1504,6 +1516,16 @@ class DataLayerDelete(DeleteView):
 
 class DataLayerVersions(BaseDetailView):
     model = DataLayer
+
+    def get_queryset(self):
+        return (
+            super()
+            .get_queryset()
+            .filter(
+                map_id=self.kwargs["map_id"],
+                share_status=DataLayer.INHERIT,
+            )
+        )
 
     def render_to_response(self, context, **response_kwargs):
         return simple_json_response(versions=self.object.versions)

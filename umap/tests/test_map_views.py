@@ -92,6 +92,46 @@ def test_map_update_permissions_access(client, map, user):
     assert response.status_code == 403
 
 
+@pytest.mark.parametrize(
+    "share_status", [Map.DRAFT, Map.PRIVATE, Map.BLOCKED, Map.DELETED]
+)
+def test_anonymous_cannot_edit_or_clone_unviewable_map(client, map, share_status):
+    # A map nobody can view (draft, private, blocked, deleted) must not be
+    # editable or clonable, even if its edit status is set to anonymous.
+    map.edit_status = Map.ANONYMOUS
+    map.share_status = share_status
+    map.save()
+    url = reverse("map_update", kwargs={"map_id": map.pk})
+    assert login_required(client.post(url, {}))
+    assert login_required(client.post(reverse("map_clone", kwargs={"map_id": map.pk})))
+
+
+@pytest.mark.parametrize("share_status", [Map.DRAFT, Map.PRIVATE])
+def test_owner_can_still_edit_unviewable_map_with_anonymous_edit(
+    client, map, post_data, share_status
+):
+    map.edit_status = Map.ANONYMOUS
+    map.share_status = share_status
+    map.save()
+    client.login(username=map.owner.username, password="123123")
+    url = reverse("map_update", kwargs={"map_id": map.pk})
+    response = client.post(url, post_data)
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize("share_status", [Map.BLOCKED, Map.DELETED])
+def test_owner_cannot_edit_blocked_or_deleted_map(client, map, post_data, share_status):
+    # Even the owner: a blocked or deleted map is not editable from the app
+    # (restoring it is a Django admin action).
+    map.edit_status = Map.ANONYMOUS
+    map.share_status = share_status
+    map.save()
+    client.login(username=map.owner.username, password="123123")
+    url = reverse("map_update", kwargs={"map_id": map.pk})
+    response = client.post(url, post_data)
+    assert response.status_code == 403
+
+
 def test_update(client, map, post_data):
     url = reverse("map_update", kwargs={"map_id": map.pk})
     # POST only mendatory fields

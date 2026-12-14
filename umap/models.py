@@ -384,9 +384,13 @@ class Map(NamedModel):
         In anonymous owner mode:
             - only owner (has ownership cookie) by default (OWNER)
             - anyone otherwise (ANONYMOUS)
+        Users who cannot view the map (draft, private, blocked, deleted…)
+        cannot edit it, whatever the edit status is.
         """
         can = False
         if not request:
+            return False
+        if not self.can_view(request):
             return False
         user = request.user
         if (
@@ -647,6 +651,8 @@ class DataLayer(NamedModel):
             return self.map.can_edit(request)
         can = False
         if not request:
+            return False
+        if not self.map.can_view(request):
             return False
         user = request.user
         if not self.map.owner:
