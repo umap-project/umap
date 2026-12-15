@@ -128,3 +128,14 @@ def test_should_open_large_popup(live_server, map, page, wait_for_loaded):
     # Close popup, clicking on the map, but outside of the popup.
     page.locator("#map").click(position={"x": 50, "y": 50})
     expect(page.locator(".umap-popup-large")).to_be_hidden()
+
+
+def test_escape_closes_popup(live_server, map, page, wait_for_loaded):
+    DataLayerFactory(map=map, data=OSM_DATA)
+    page.goto(f"{live_server.url}{map.get_absolute_url()}#18/48.79/2.49")
+    wait_for_loaded(page)
+    page.locator("#map").click(position={"x": 640, "y": 340})
+    heading = page.get_by_role("heading", name="A Casa di Nonna")
+    expect(heading).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(heading).to_be_hidden()

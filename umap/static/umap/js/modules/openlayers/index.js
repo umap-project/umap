@@ -406,11 +406,17 @@ export class OLProxy {
 
   onEscape() {
     const drawing = this.editor?.activeDrawing
-    if (!drawing) return false
-    // Commit what has been drawn so far.
-    drawing.finishDrawing()
-    this.editor.endDrawing()
-    return true
+    if (drawing) {
+      // Commit what has been drawn so far.
+      drawing.finishDrawing()
+      this.editor.endDrawing()
+      return true
+    }
+    if (this.isPopupOpen()) {
+      this.closePopup()
+      return true
+    }
+    return false
   }
 
   hasSelection() {
@@ -698,6 +704,11 @@ export class OLProxy {
       for (const layer of Object.values(layers)) layer.changed()
     }
     this.map.dispatchEvent('umap:highlight')
+  }
+
+  isPopupOpen() {
+    // The popup overlay is hidden by unsetting its position.
+    return this.popup.getPosition() !== undefined
   }
 
   closePopup() {
