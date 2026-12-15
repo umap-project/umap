@@ -331,19 +331,17 @@ export default class Editor {
     if (!feature || others.length || feature.get('route')) return false
 
     const geometry = feature.getGeometry()
-    const type = geometry.getType()
-    if (type !== 'LineString' && type !== 'MultiLineString') return false
-    const lines = type === 'MultiLineString' ? geometry.getLineStrings() : [geometry]
-    const vertex = handle.getGeometry().getCoordinates().slice(0, 2)
-    for (const [index, line] of lines.entries()) {
-      const atStart = equals(vertex, line.getFirstCoordinate())
-      if (!atStart && !equals(vertex, line.getLastCoordinate())) continue
+    if (geometry.getType() !== 'LineString') return false
 
-      // Let Modify finish dispatching the click before changing the interactions.
-      queueMicrotask(() => this.startContinueLine(feature, index, atStart))
-      return true
-    }
-    return false
+    const vertex = handle.getGeometry().getCoordinates().slice(0, 2)
+    const atStart = equals(vertex, geometry.getFirstCoordinate())
+    const atEnd = equals(vertex, geometry.getLastCoordinate())
+    // A closed line has coincident ends, so the click does not pick a direction.
+    if (atStart === atEnd) return false
+
+    // Let Modify finish dispatching the click before changing the interactions.
+    queueMicrotask(() => this.startContinueLine(feature, 0, atStart))
+    return true
   }
 
   async startContinueLine(olFeature, index, atStart) {

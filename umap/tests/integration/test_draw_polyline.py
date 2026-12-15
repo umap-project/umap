@@ -461,6 +461,40 @@ def test_can_continue_line_with_modifier_click(
     assert data["features"][0]["geometry"]["coordinates"] == expected
 
 
+def test_modifier_click_keeps_deleting_multiline_endpoint(
+    live_server, page, tilelayer, settings
+):
+    settings.UMAP_ALLOW_ANONYMOUS = True
+    modifier = "Meta" if platform.system() == "Darwin" else "Control"
+    page.goto(f"{live_server.url}/en/map/new/")
+    page.get_by_title("Draw a polyline").click()
+    map = page.locator("#map")
+    map.click(position={"x": 200, "y": 100})
+    map.click(position={"x": 100, "y": 100})
+    map.click(position={"x": 100, "y": 200})
+    map.click(position={"x": 100, "y": 200})
+    page.get_by_title("Add a line to the current multi").click()
+    endpoint = {"x": 250, "y": 250}
+    map.click(position=endpoint)
+    map.click(position={"x": 200, "y": 250})
+    map.click(position={"x": 200, "y": 200})
+    map.click(position={"x": 200, "y": 200})
+    expect(page.locator(".panel.right form input").first).to_be_focused()
+
+    map.hover(position=endpoint)
+    map.click(position=endpoint, modifiers=[modifier])
+    page.wait_for_timeout(300)  # OL deletes on singleclick, after 250 ms.
+
+    data = save_and_get_json(page)
+    assert data["features"][0]["geometry"] == {
+        "type": "MultiLineString",
+        "coordinates": [
+            [[-7.667969, 54.457332], [-9.865234, 54.457332], [-9.865234, 53.160015]],
+            [[-7.667969, 52.496228], [-7.667969, 53.160015]],
+        ],
+    }
+
+
 def test_can_merge_lines(live_server, page, tilelayer, settings):
     settings.UMAP_ALLOW_ANONYMOUS = True
     page.goto(f"{live_server.url}/en/map/new/")
