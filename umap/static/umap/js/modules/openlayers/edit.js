@@ -1,3 +1,5 @@
+import { unByKey } from 'ol/Observable.js'
+import { equals } from 'ol/coordinate.js'
 import { platformModifierKeyOnly, singleClick } from 'ol/events/condition.js'
 import LineString from 'ol/geom/LineString.js'
 import MultiLineString from 'ol/geom/MultiLineString.js'
@@ -7,7 +9,6 @@ import Draw from 'ol/interaction/Draw.js'
 import Modify from 'ol/interaction/Modify.js'
 import Snap from 'ol/interaction/Snap.js'
 import Translate from 'ol/interaction/Translate.js'
-import { unByKey } from 'ol/Observable.js'
 import CircleStyle from 'ol/style/Circle.js'
 import Fill from 'ol/style/Fill.js'
 import Stroke from 'ol/style/Stroke.js'
@@ -146,7 +147,10 @@ export default class Editor {
       filter: (olFeature) => olFeature.getGeometry().getType() !== 'Point',
       // Dragging a segment is left to Translate; a vertex is inserted on demand only.
       insertVertexCondition: platformModifierKeyOnly,
-      deleteCondition: (event) => platformModifierKeyOnly(event) && singleClick(event),
+      deleteCondition: (event) => {
+        if (!platformModifierKeyOnly(event) || !singleClick(event)) return false
+        return !this.continueLineAtVertex()
+      },
     })
     this.map.addInteraction(this.modify)
     // Modify draws its handle in its overlay only while the pointer is on a vertex.
@@ -318,6 +322,28 @@ export default class Editor {
   vertexAtPointer() {
     const handle = this.modify.getOverlay().getSource().getFeatures()[0]
     return handle?.getGeometry().getCoordinates()
+  }
+
+  continueLineAtVertex() {
+    const handle = this.modify.getOverlay().getSource().getFeatures()[0]
+    if (!handle?.get('existing')) return false
+    const [feature, ...others] = handle.get('features')
+    if (!feature || others.length || feature.get('route')) return false
+
+    const geometry = feature.getGeometry()
+    const type = geometry.getType()
+    if (type !== 'LineString' && type !== 'MultiLineString') return false
+    const lines = type === 'MultiLineString' ? geometry.getLineStrings() : [geometry]
+    const vertex = handle.getGeometry().getCoordinates().slice(0, 2)
+    for (const [index, line] of lines.entries()) {
+      const atStart = equals(vertex, line.getFirstCoordinate())
+      if (!atStart && !equals(vertex, line.getLastCoordinate())) continue
+
+      // Let Modify finish dispatching the click before changing the interactions.
+      queueMicrotask(() => this.startContinueLine(feature, index, atStart))
+      return true
+    }
+    return false
   }
 
   async startContinueLine(olFeature, index, atStart) {

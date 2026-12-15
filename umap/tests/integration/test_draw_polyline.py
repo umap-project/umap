@@ -424,6 +424,43 @@ def test_can_continue_line_from_its_start(live_server, page, tilelayer, settings
     ]
 
 
+@pytest.mark.parametrize("at_start", [True, False])
+def test_can_continue_line_with_modifier_click(
+    live_server, page, tilelayer, settings, at_start
+):
+    settings.UMAP_ALLOW_ANONYMOUS = True
+    modifier = "Meta" if platform.system() == "Darwin" else "Control"
+    page.goto(f"{live_server.url}/en/map/new/")
+    page.get_by_title("Draw a polyline").click()
+    map = page.locator("#map")
+    start = {"x": 200, "y": 100}
+    end = {"x": 100, "y": 200}
+    map.click(position=start)
+    map.click(position={"x": 100, "y": 100})
+    map.click(position=end)
+    map.click(position=end)
+    expect(page.locator(".panel.right form input").first).to_be_focused()
+
+    endpoint = start if at_start else end
+    map.hover(position=endpoint)
+    map.click(position=endpoint, modifiers=[modifier])
+    # OpenLayers dispatches the single click after its double-click timeout.
+    page.wait_for_timeout(300)
+    new_point = {"x": 200, "y": 200}
+    map.click(position=new_point)
+    map.click(position=new_point)
+
+    data = save_and_get_json(page)
+    original = [
+        [-7.667969, 54.457332],
+        [-9.865234, 54.457332],
+        [-9.865234, 53.160015],
+    ]
+    added = [-7.667969, 53.160015]
+    expected = [added, *original] if at_start else [*original, added]
+    assert data["features"][0]["geometry"]["coordinates"] == expected
+
+
 def test_can_merge_lines(live_server, page, tilelayer, settings):
     settings.UMAP_ALLOW_ANONYMOUS = True
     page.goto(f"{live_server.url}/en/map/new/")
