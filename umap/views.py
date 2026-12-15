@@ -508,18 +508,26 @@ class AjaxProxy(View):
 
         try:
             fileobj = cache_file.open("rb")
-            content_type = fileobj.readline().decode("ascii", errors="replace").strip()
+            fileobj.readline()  # Upstream content type, never forwarded.
         except OSError as err:
             return HttpResponseBadRequest(str(err))
         # Prevent SessionMiddleware from adding Vary: Cookie, which would defeat
         # any HTTP cache (CDN, reverse proxy) sitting in front of uMap.
         if hasattr(request, "session"):
             request.session.accessed = False
-        response = FileResponse(fileobj, content_type=content_type)
+        # The body is attacker-controlled and served from uMap's own origin: a
+        # browser must never render or execute it, only fetch() reads it.
+        response = FileResponse(
+            fileobj,
+            as_attachment=True,
+            filename="umap-proxy-download",
+            content_type="text/plain",
+        )
         response.headers["X-CACHE"] = status
-        # The body is attacker-controlled and served from uMap's own origin;
-        # forbid MIME-sniffing so it can't be coerced into executing as HTML/JS.
         response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; sandbox; frame-ancestors 'none'"
+        )
         return response
 
     async def _fetch(self, url, cache_file, cache_dir):
