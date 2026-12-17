@@ -124,7 +124,7 @@ def test_permissions_form_with_editor(map, datalayer, live_server, login, user):
     owner_field = page.locator(".umap-field-owner")
     expect(owner_field).to_be_hidden()
     editors_field = page.locator(".umap-field-editors input")
-    expect(editors_field).to_be_visible()
+    expect(editors_field).to_be_hidden()
     datalayer_label = page.locator(".umap-edit-permissions").get_by_text(
         "test datalayer"
     )

@@ -1124,6 +1124,11 @@ class UpdateMapPermissions(FormLessEditMixin, UpdateView):
     model = Map
     pk_url_kwarg = "map_id"
 
+    def dispatch(self, request, *args, **kwargs):
+        if not kwargs["map_inst"].is_owner(request):
+            return HttpResponseForbidden()
+        return super().dispatch(request, *args, **kwargs)
+
     def get_form_class(self):
         if self.object.owner:
             return UpdateMapPermissionsForm
@@ -1132,11 +1137,12 @@ class UpdateMapPermissions(FormLessEditMixin, UpdateView):
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
-        user = self.request.user
-        if self.object.owner and not user == self.object.owner:
-            del form.fields["edit_status"]
-            del form.fields["share_status"]
-            del form.fields["owner"]
+        if "team" in form.fields:
+            teams = self.request.user.teams.all()
+            # Keep the current team valid even if the owner has left it.
+            if self.object.team_id:
+                teams = teams | Team.objects.filter(pk=self.object.team_id)
+            form.fields["team"].queryset = teams.distinct()
         return form
 
     def form_valid(self, form):

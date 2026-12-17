@@ -150,15 +150,15 @@ export class MapPermissions {
           },
         ])
       }
+      collaboratorsFields.push([
+        'properties.editors',
+        {
+          handler: 'ManageEditors',
+          label: translate("Map's editors"),
+          url: this.app.properties.urls.agnocomplete,
+        },
+      ])
     }
-    collaboratorsFields.push([
-      'properties.editors',
-      {
-        handler: 'ManageEditors',
-        label: translate("Map's editors"),
-        url: this.app.properties.urls.agnocomplete,
-      },
-    ])
 
     const builder = new MutatingForm(this, topFields)
     const form = await builder.build()

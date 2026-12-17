@@ -372,14 +372,108 @@ def test_only_owner_can_delete(client, map, user):
     assert response.status_code == 403
 
 
-def test_map_editors_do_not_see_owner_change_input(client, map, user):
+def test_map_editors_cannot_update_map_permissions(client, map, user, user2, team):
     map.editors.add(user)
     map.edit_status = map.COLLABORATORS
     map.save()
     url = reverse("map_update_permissions", kwargs={"map_id": map.pk})
     client.login(username=user.username, password="123123")
-    response = client.get(url)
-    assert "id_owner" not in response
+    response = client.post(
+        url,
+        {
+            "editors": [user.pk, user2.pk],
+            "team": team.pk,
+            "owner": user.pk,
+            "edit_status": map.ANONYMOUS,
+            "share_status": map.PUBLIC,
+        },
+    )
+    assert response.status_code == 403
+    map.refresh_from_db()
+    assert list(map.editors.all()) == [user]
+    assert map.team is None
+    assert map.owner != user
+    assert map.edit_status == map.COLLABORATORS
+
+
+def test_anyone_cannot_update_permissions_of_map_editable_by_anyone(
+    client, openmap, user, team
+):
+    url = reverse("map_update_permissions", kwargs={"map_id": openmap.pk})
+    client.login(username=user.username, password="123123")
+    response = client.post(url, {"editors": [user.pk], "team": team.pk})
+    assert response.status_code == 403
+    openmap.refresh_from_db()
+    assert not openmap.editors.exists()
+    assert openmap.team is None
+
+
+@pytest.mark.usefixtures("allow_anonymous")
+def test_anyone_cannot_update_permissions_of_anonymous_map_editable_by_anyone(
+    client, anonymap
+):
+    anonymap.edit_status = anonymap.ANONYMOUS
+    anonymap.save()
+    url = reverse("map_update_permissions", kwargs={"map_id": anonymap.pk})
+    response = client.post(
+        url, {"edit_status": anonymap.OWNER, "share_status": anonymap.DRAFT}
+    )
+    assert response.status_code == 403
+    anonymap.refresh_from_db()
+    assert anonymap.edit_status == anonymap.ANONYMOUS
+
+
+@pytest.mark.usefixtures("allow_anonymous")
+def test_anonymous_owner_can_update_permissions_of_anonymous_map(
+    cookieclient, anonymap
+):
+    url = reverse("map_update_permissions", kwargs={"map_id": anonymap.pk})
+    response = cookieclient.post(
+        url, {"edit_status": anonymap.ANONYMOUS, "share_status": anonymap.PUBLIC}
+    )
+    assert response.status_code == 200
+    anonymap.refresh_from_db()
+    assert anonymap.edit_status == anonymap.ANONYMOUS
+    assert anonymap.share_status == anonymap.PUBLIC
+
+
+def _owner_permissions_data(map, **kwargs):
+    return {
+        "edit_status": map.edit_status,
+        "share_status": map.share_status,
+        "owner": map.owner.pk,
+        **kwargs,
+    }
+
+
+def test_owner_can_attach_map_to_their_team(client, map, team):
+    team.users.add(map.owner)
+    url = reverse("map_update_permissions", kwargs={"map_id": map.pk})
+    client.login(username=map.owner.username, password="123123")
+    response = client.post(url, _owner_permissions_data(map, team=team.pk))
+    assert response.status_code == 200
+    map.refresh_from_db()
+    assert map.team == team
+
+
+def test_owner_cannot_attach_map_to_a_team_they_do_not_belong_to(client, map, team):
+    url = reverse("map_update_permissions", kwargs={"map_id": map.pk})
+    client.login(username=map.owner.username, password="123123")
+    response = client.post(url, _owner_permissions_data(map, team=team.pk))
+    assert "team" in response.json()["errors"]
+    map.refresh_from_db()
+    assert map.team is None
+
+
+def test_owner_keeps_current_team_after_leaving_it(client, map, team):
+    map.team = team
+    map.save()
+    url = reverse("map_update_permissions", kwargs={"map_id": map.pk})
+    client.login(username=map.owner.username, password="123123")
+    response = client.post(url, _owner_permissions_data(map, team=team.pk))
+    assert "errors" not in response.json()
+    map.refresh_from_db()
+    assert map.team == team
 
 
 def test_logged_in_user_can_edit_map_editable_by_anonymous(client, map, user):
