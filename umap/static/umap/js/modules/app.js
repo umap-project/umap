@@ -1936,7 +1936,21 @@ export default class App extends Utils.WithEvents {
     }
     const oldProperties = Utils.CopyJSON(this.properties)
     this.properties = properties
-    this.journal.update('properties', this.properties, oldProperties)
+    // Imported properties do not go through the journaled form flow, so
+    // record the changed ones in the journal: without a dirty operation
+    // for the map itself, saving would only persist the imported layers,
+    // and the new map properties (eg. filters) would be lost on reload.
+    // Unchanged properties are skipped, so a no-op import stays clean.
+    if (this.journal) {
+      for (const [key] of imported) {
+        if (Utils.deepEqual(this.properties[key], oldProperties[key])) continue
+        this.journal.update(
+          `properties.${key}`,
+          this.properties[key],
+          oldProperties[key]
+        )
+      }
+    }
 
     for (const spec of importedData.layers) {
       // Never trust an id at this stage
@@ -1948,6 +1962,7 @@ export default class App extends Utils.WithEvents {
       const datalayer = this.createDataLayer(spec)
     }
 
+    this.filters.load()
     this.render(Utils.changedProperties(oldProperties, this.properties))
     this.mapProxy.setDefaultCenter()
   }
