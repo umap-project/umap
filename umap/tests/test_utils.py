@@ -11,7 +11,7 @@ from umap.utils import (
     is_public_ip,
     layers_tree,
     normalize_string,
-    pin_public_ip,
+    resolve_public_ips,
     validate_url,
 )
 
@@ -71,55 +71,48 @@ def test_is_public_ip(ip, expected):
     assert is_public_ip(ip) is expected
 
 
-def test_pin_public_ip_returns_first_resolved_address(monkeypatch):
+def test_resolve_public_ips_returns_all_addresses_in_order(monkeypatch):
     monkeypatch.setattr(
         "socket.getaddrinfo",
         lambda host, port: [
-            (2, 1, 6, "", ("8.8.8.8", 0)),
-            (2, 1, 6, "", ("8.8.4.4", 0)),
+            (socket.AF_INET6, 1, 6, "", ("2606:4700:4700::1111", 0, 0, 0)),
+            (socket.AF_INET, 1, 6, "", ("8.8.8.8", 0)),
+            (socket.AF_INET, 2, 17, "", ("8.8.8.8", 0)),
         ],
     )
-    assert pin_public_ip("example.org") == "8.8.8.8"
+    assert resolve_public_ips("example.org") == ["2606:4700:4700::1111", "8.8.8.8"]
 
 
-def test_pin_public_ip_rejects_if_any_answer_is_not_public(monkeypatch):
-    # A public answer does not make the name safe: an attacker controlling
-    # DNS can return a public address for one lookup and a private one for
-    # the next (DNS rebinding), so every answer must be public.
-    monkeypatch.setattr(
-        "socket.getaddrinfo",
-        lambda host, port: [
-            (2, 1, 6, "", ("8.8.8.8", 0)),
-            (2, 1, 6, "", ("127.0.0.1", 0)),
-        ],
-    )
-    with pytest.raises(ValueError):
-        pin_public_ip("example.org")
-
-
-def test_pin_public_ip_rejects_cgnat_and_multicast(monkeypatch):
-    # These are not caught by `is_private` alone.
-    for ip in ("100.64.0.1", "224.0.0.1"):
+def test_resolve_public_ips_rejects_if_any_answer_is_not_public(monkeypatch):
+    for ip in ("127.0.0.1", "100.64.0.1", "224.0.0.1"):
         monkeypatch.setattr(
-            "socket.getaddrinfo", lambda host, port: [(2, 1, 6, "", (ip, 0))]
+            "socket.getaddrinfo",
+            lambda host, port: [
+                (socket.AF_INET, 1, 6, "", ("8.8.8.8", 0)),
+                (socket.AF_INET, 1, 6, "", (ip, 0)),
+            ],
         )
         with pytest.raises(ValueError):
-            pin_public_ip("example.org")
+            resolve_public_ips("example.org")
 
 
-def test_pin_public_ip_validates_ip_literals(monkeypatch):
-    assert pin_public_ip("8.8.8.8") == "8.8.8.8"
+def test_resolve_public_ips_validates_ip_literals(monkeypatch):
+    def never_resolves(host, port):
+        raise AssertionError("getaddrinfo must not be called for IP literals")
+
+    monkeypatch.setattr("socket.getaddrinfo", never_resolves)
+    assert resolve_public_ips("8.8.8.8") == ["8.8.8.8"]
     with pytest.raises(ValueError):
-        pin_public_ip("100.64.0.1")
+        resolve_public_ips("100.64.0.1")
 
 
-def test_pin_public_ip_propagates_dns_errors(monkeypatch):
+def test_resolve_public_ips_propagates_dns_errors(monkeypatch):
     monkeypatch.setattr(
         "socket.getaddrinfo",
         lambda host, port: (_ for _ in ()).throw(socket.gaierror("no such host")),
     )
     with pytest.raises(ValueError):
-        pin_public_ip("xlkjdkjsdlkjfd.com")
+        resolve_public_ips("xlkjdkjsdlkjfd.com")
 
 
 def get(target="http://osm.org/georss.xml", verb="get", **kwargs):

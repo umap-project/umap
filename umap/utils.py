@@ -277,70 +277,41 @@ def validate_url(request):
         raise ValueError("Invalid localhost target")
     if target.netloc == site_url.netloc:
         raise ValueError("Invalid netloc")
-    assert_public_ip(target.hostname)
+    resolve_public_ips(target.hostname)
     return url
 
 
 def is_public_ip(ip_str):
-    """Return True if `ip_str` is a public, globally-routable address.
-
-    Rejects loopback, private (10/8, 172.16/12, 192.168/16, fc00::/7),
-    link-local, CGNAT (100.64/10 — Tailscale defaults, EKS pods, Alibaba
-    Cloud metadata), multicast, reserved and unspecified ranges, unwrapping
-    IPv4-mapped IPv6 addresses first. Note that `is_private` alone is not
-    enough: it misses CGNAT and multicast.
-    """
+    """Return True if `ip_str` is a globally-routable unicast address."""
     try:
         addr = ipaddress.ip_address(ip_str)
     except ValueError:
         return False
     if addr.version == 6 and addr.ipv4_mapped is not None:
         addr = addr.ipv4_mapped
-    return not (
-        not addr.is_global
-        or addr.is_private
-        or addr.is_loopback
-        or addr.is_link_local
-        or addr.is_multicast
-        or addr.is_reserved
-        or addr.is_unspecified
-    )
+    return addr.is_global and not addr.is_multicast
 
 
-def pin_public_ip(hostname):
-    """Validate `hostname` and return an IP address safe to connect to.
+def resolve_public_ips(hostname):
+    """Resolve `hostname` and return its addresses, in resolver order.
 
-    Every resolved address must be public: an attacker controlling DNS can
-    answer with a public address for one lookup and a private one for the
-    next (DNS rebinding), so a single public answer does not make the name
-    safe. Returns the first resolved address.
+    Raise ValueError unless every address is public: an attacker controlling
+    DNS can mix public and internal answers.
     """
     try:
-        addr = ipaddress.ip_address(hostname)
+        ips = [str(ipaddress.ip_address(hostname))]
     except ValueError:
         try:
             results = socket.getaddrinfo(hostname, None)
         except socket.gaierror as err:
             raise ValueError(err)
-        if not results:
-            raise ValueError(f"No address for {hostname}")
-        for ip in {r[4][0] for r in results}:
-            if not is_public_ip(ip):
-                raise ValueError(f"Non-public IP {ip} for {hostname}")
-        return results[0][4][0]
-    if not is_public_ip(str(addr)):
-        raise ValueError(f"Non-public IP: {hostname}")
-    return str(addr)
-
-
-def assert_public_ip(hostname):
-    """Resolve `hostname` and reject it if any address is not public.
-
-    Used both to validate the initial proxied URL and to re-check every hop
-    while following redirects, so an open redirect to an internal address
-    (loopback, cloud metadata...) cannot be reached.
-    """
-    pin_public_ip(hostname)
+        ips = list(dict.fromkeys(result[4][0] for result in results))
+    if not ips:
+        raise ValueError(f"No address for {hostname}")
+    for ip in ips:
+        if not is_public_ip(ip):
+            raise ValueError(f"Non-public IP {ip} for {hostname}")
+    return ips
 
 
 def layers_tree(layers, keep_ids=True):

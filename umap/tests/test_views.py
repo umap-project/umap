@@ -16,6 +16,7 @@ from django.utils.timezone import make_aware
 
 from umap import VERSION
 from umap.models import Map, Star
+from umap.views import PinnedAsyncNetworkBackend
 
 from .base import MapFactory, UserFactory
 
@@ -63,9 +64,41 @@ def proxy_url(ttl=300):
     return reverse("ajax-proxy", kwargs={"ttl": ttl})
 
 
-# Kept for tests that monkeypatch socket.getaddrinfo: the unpatched lookups
-# (e.g. the request hook for the initial host) keep using the real resolver.
-_real_getaddrinfo = socket.getaddrinfo
+class RecordingBackend(httpcore.AsyncMockBackend):
+    """Replay `responses` on every TCP connection, recording connected hosts."""
+
+    def __init__(self, responses=(), unreachable=()):
+        super().__init__(list(responses))
+        self.hosts = []
+        self.unreachable = unreachable
+
+    async def connect_tcp(self, host, port, **kwargs):
+        self.hosts.append(host)
+        if host in self.unreachable:
+            raise httpcore.ConnectError(f"{host} is unreachable")
+        return await super().connect_tcp(host, port, **kwargs)
+
+
+def resolves_to(*ips):
+    def getaddrinfo(host, port):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 0)) for ip in ips]
+
+    return getaddrinfo
+
+
+@pytest.fixture
+def upstream(monkeypatch):
+    """Replace the sockets below AjaxProxy's own transport.
+
+    Unlike `httpx_handler`, AjaxProxy's transport and IP pinning still run.
+    """
+
+    def install(*responses):
+        backend = RecordingBackend(responses)
+        monkeypatch.setattr("umap.views.httpcore.AnyIOBackend", lambda: backend)
+        return backend
+
+    return install
 
 
 def _cache_basename(url):
@@ -314,105 +347,75 @@ async def test_proxy_does_not_cache_upstream_error(
     assert b"recovered" in b"".join(r2.streaming_content)
 
 
-async def test_proxy_rejects_redirect_to_private_ip(
-    async_client, proxy_cache_dir, proxy_headers, httpx_handler
+async def test_proxy_connects_to_the_validated_address(
+    async_client, proxy_cache_dir, proxy_headers, upstream, monkeypatch
 ):
-    # An attacker controls a public upstream that 302-redirects to a private
-    # address (cloud metadata, internal service...). validate_url() approves the
-    # public initial URL, so the redirect target must be revalidated before we
-    # connect, otherwise the internal response would leak back to the caller.
-    def handler(request):
-        if request.url.host == "example.org":
-            return httpx.Response(
-                302, headers={"location": "http://169.254.169.254/latest/meta-data/"}
-            )
-        # Reached only if the redirect to the private IP is followed.
-        return httpx.Response(
-            200, content=b"SECRET-METADATA", headers={"content-type": "text/plain"}
-        )
+    monkeypatch.setattr("socket.getaddrinfo", resolves_to("8.8.8.8"))
+    backend = upstream(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nOK")
+    response = await async_client.get(
+        proxy_url(), {"url": "http://example.org"}, headers=proxy_headers
+    )
+    assert response.status_code == 200
+    assert b"".join(response.streaming_content) == b"OK"
+    assert backend.hosts == ["8.8.8.8"]
 
-    httpx_handler.handler = handler
 
+@pytest.mark.parametrize(
+    "internal_ip",
+    (
+        "127.0.0.1",
+        "169.254.169.254",  # AWS/GCP metadata
+        "100.64.0.1",  # CGNAT: Tailscale defaults, EKS pods
+    ),
+)
+async def test_proxy_rejects_redirect_to_internal_address(
+    async_client, proxy_cache_dir, proxy_headers, upstream, monkeypatch, internal_ip
+):
+    monkeypatch.setattr("socket.getaddrinfo", resolves_to("8.8.8.8"))
+    backend = upstream(
+        b"HTTP/1.1 302 Found\r\n"
+        + f"Location: http://{internal_ip}/latest/meta-data/\r\n".encode()
+        + b"Content-Length: 0\r\n\r\n"
+    )
     response = await async_client.get(
         proxy_url(), {"url": "http://example.org"}, headers=proxy_headers
     )
     assert response.status_code == 400
-    assert b"SECRET-METADATA" not in response.content
+    assert backend.hosts == ["8.8.8.8"]
 
 
-async def test_proxy_rejects_redirect_to_cgnat_range(
-    async_client, proxy_cache_dir, proxy_headers, httpx_handler, monkeypatch
+async def test_proxy_rejects_dns_rebinding(
+    async_client, proxy_cache_dir, proxy_headers, upstream, monkeypatch
 ):
-    # The public initial host passes validation, but the 302 target is a
-    # CGNAT address (100.64.0.0/10: Tailscale defaults, EKS pods, Alibaba
-    # Cloud metadata) that `ip_address(...).is_private` does not flag and
-    # which must still be rejected via the is_global check.
+    # validate_url() gets a public answer, the lookup at connect time an
+    # internal one.
+    answers = iter([resolves_to("8.8.8.8"), resolves_to("127.0.0.1")])
     monkeypatch.setattr(
-        "socket.getaddrinfo",
-        lambda host, port: [
-            (2, 1, 6, "", ("8.8.8.8", 0))
-            if host == "example.org"
-            else _real_getaddrinfo(host, port)
-        ],
+        "socket.getaddrinfo", lambda host, port: next(answers)(host, port)
     )
-
-    def handler(request):
-        if request.url.host == "example.org":
-            return httpx.Response(
-                302, headers={"location": "http://100.64.0.1/internal"}
-            )
-        return httpx.Response(
-            200, content=b"SECRET-METADATA", headers={"content-type": "text/plain"}
-        )
-
-    httpx_handler.handler = handler
+    backend = upstream(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nSECRET")
     response = await async_client.get(
         proxy_url(), {"url": "http://example.org"}, headers=proxy_headers
     )
     assert response.status_code == 400
-    assert b"SECRET-METADATA" not in response.content
+    assert backend.hosts == []
 
 
-async def test_pinned_network_backend_pins_and_rejects(monkeypatch):
-    # The backend re-resolves at connect time: the connection must target
-    # the validated IP (not the hostname, which could rebind), and any
-    # non-public answer must abort before a socket is opened.
+async def test_pinned_network_backend_falls_back_to_next_address(monkeypatch):
+    monkeypatch.setattr("socket.getaddrinfo", resolves_to("8.8.8.8", "8.8.4.4"))
+    recording = RecordingBackend(unreachable={"8.8.8.8"})
+    await PinnedAsyncNetworkBackend(recording).connect_tcp("example.org", 80)
+    assert recording.hosts == ["8.8.8.8", "8.8.4.4"]
 
-    class RecordingBackend(httpcore.AsyncMockBackend):
-        def __init__(self):
-            super().__init__([])
-            self.hosts = []
 
-        async def connect_tcp(self, host, port, **kwargs):
-            self.hosts.append(host)
-            return await super().connect_tcp(host, port, **kwargs)
-
-    from umap.views import PinnedAsyncNetworkBackend
-
-    def resolved(ip):
-        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 0))]
-
-    def never_resolves(host, port):
-        raise AssertionError("getaddrinfo must not be called for IP literals")
-
-    backend = PinnedAsyncNetworkBackend(RecordingBackend())
-
-    monkeypatch.setattr("socket.getaddrinfo", lambda host, port: resolved("8.8.8.8"))
-    await backend.connect_tcp("example.org", 80)
-    assert backend._backend.hosts == ["8.8.8.8"]  # pinned, not the hostname
-
-    monkeypatch.setattr("socket.getaddrinfo", lambda host, port: resolved("127.0.0.1"))
+async def test_pinned_network_backend_raises_when_no_address_is_reachable(
+    monkeypatch,
+):
+    monkeypatch.setattr("socket.getaddrinfo", resolves_to("8.8.8.8", "8.8.4.4"))
+    recording = RecordingBackend(unreachable={"8.8.8.8", "8.8.4.4"})
     with pytest.raises(httpcore.ConnectError):
-        await backend.connect_tcp("example.org", 80)  # rebound to loopback
-    assert backend._backend.hosts == ["8.8.8.8"]  # never reconnected
-
-    # IP literal hosts are validated in place, without a DNS lookup.
-    monkeypatch.setattr("socket.getaddrinfo", never_resolves)
-    await backend.connect_tcp("8.8.8.8", 80)
-    assert backend._backend.hosts == ["8.8.8.8", "8.8.8.8"]
-    with pytest.raises(httpcore.ConnectError):
-        await backend.connect_tcp("100.64.0.1", 80)  # CGNAT literal
-    assert backend._backend.hosts == ["8.8.8.8", "8.8.8.8"]
+        await PinnedAsyncNetworkBackend(recording).connect_tcp("example.org", 80)
+    assert recording.hosts == ["8.8.8.8", "8.8.4.4"]
 
 
 async def test_proxy_rejects_oversized_response(

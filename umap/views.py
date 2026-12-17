@@ -51,9 +51,6 @@ from django.views.generic.base import RedirectView
 from django.views.generic.detail import BaseDetailView
 from django.views.generic.edit import CreateView, DeleteView, FormView, UpdateView
 from django.views.generic.list import ListView
-from httpcore._backends.auto import (  # noqa: SLF001  # httpx itself imports it this way
-    AutoBackend,
-)
 
 from . import VERSION
 from .forms import (
@@ -75,14 +72,13 @@ from .models import DataLayer, Licence, Map, Pictogram, Star, Team, TileLayer
 from .utils import (
     ConflictError,
     _urls_for_js,
-    assert_public_ip,
     collect_pictograms,
     gzip_file,
     is_ajax,
     json_dumps,
     layers_tree,
     merge_features,
-    pin_public_ip,
+    resolve_public_ips,
     validate_url,
 )
 
@@ -449,34 +445,35 @@ user_download = UserDownload.as_view()
 
 
 class PinnedAsyncNetworkBackend(httpcore.AsyncNetworkBackend):
-    """Network backend that pins a validated public IP at connect time.
+    """Connect only to addresses validated as public at connect time.
 
-    AjaxProxy's request hook validates DNS before the request, but httpx
-    resolves the hostname a second time when opening the socket: an
-    attacker controlling DNS could answer the validation lookup with a
-    public address and the connection lookup with an internal one (DNS
-    rebinding). Re-resolving here and connecting to the validated address
-    closes that window, while the original hostname is kept for SNI and
-    certificate verification.
+    The address validated is the one connected to, so DNS rebinding cannot
+    slip an internal address in between. TLS still uses the original
+    hostname for SNI and certificate verification.
     """
 
     def __init__(self, backend=None):
-        self._backend = backend if backend is not None else AutoBackend()
+        self._backend = backend if backend is not None else httpcore.AnyIOBackend()
 
     async def connect_tcp(
         self, host, port, timeout=None, local_address=None, socket_options=None
     ):
         try:
-            host = await asyncio.to_thread(pin_public_ip, host)
+            ips = await asyncio.to_thread(resolve_public_ips, host)
         except ValueError as err:
             raise httpcore.ConnectError(str(err)) from err
-        return await self._backend.connect_tcp(
-            host,
-            port,
-            timeout=timeout,
-            local_address=local_address,
-            socket_options=socket_options,
-        )
+        for ip in ips:
+            try:
+                return await self._backend.connect_tcp(
+                    ip,
+                    port,
+                    timeout=timeout,
+                    local_address=local_address,
+                    socket_options=socket_options,
+                )
+            except httpcore.ConnectError as err:
+                error = err
+        raise error
 
     async def connect_unix_socket(self, path, timeout=None, socket_options=None):
         return await self._backend.connect_unix_socket(
@@ -488,17 +485,17 @@ class PinnedAsyncNetworkBackend(httpcore.AsyncNetworkBackend):
 
 
 class PinnedAsyncHTTPTransport(httpx.AsyncHTTPTransport):
-    """Async transport whose connection pool pins validated public IPs.
+    """Async transport whose connections go through PinnedAsyncNetworkBackend.
 
-    httpx 0.28 does not expose the network backend, so the pool (which owns
-    it) is swapped in after __init__: the default pool it builds is replaced
-    before the transport is entered, so no connection uses it.
+    httpx does not expose the network backend: the pool built by
+    AsyncHTTPTransport is replaced by an equivalent one using it.
     """
 
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
+    def __init__(self):
+        super().__init__()
         self._pool = httpcore.AsyncConnectionPool(
-            network_backend=PinnedAsyncNetworkBackend()
+            ssl_context=httpx.create_ssl_context(),
+            network_backend=PinnedAsyncNetworkBackend(),
         )
 
 
@@ -603,7 +600,6 @@ class AjaxProxy(View):
                         max_redirects=3,
                         headers={"User-Agent": self.USER_AGENT},
                         transport=PinnedAsyncHTTPTransport(),
-                        event_hooks={"request": [self._reject_private_target]},
                     ) as client,
                     client.stream("GET", url) as resp,
                 ):
@@ -642,13 +638,6 @@ class AjaxProxy(View):
         finally:
             if tmp_path is not None:
                 tmp_path.unlink(missing_ok=True)
-
-    async def _reject_private_target(self, request):
-        # Fires before the initial request and before every redirect hop, so a
-        # redirect to an internal address (which validate_url never sees) is
-        # rejected before we open the connection. Defense in depth with the
-        # PinnedAsyncNetworkBackend, which re-validates at connect time.
-        await asyncio.to_thread(assert_public_ip, request.url.host)
 
 
 ajax_proxy = AjaxProxy.as_view()

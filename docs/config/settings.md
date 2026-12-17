@@ -33,6 +33,10 @@ Set as an env var: `AJAX_PROXY_CACHE_DIR=/var/cache/umap-proxy`
 
 uMap refuses to start if the directory is missing or not writable.
 
+The ajax proxy only connects to public IP addresses, checked at connection
+time (redirects included), and ignores the `HTTP_PROXY` / `HTTPS_PROXY`
+environment variables: it must be able to reach the remote servers directly.
+
 There is no automatic eviction: schedule the management command
 `umap clear_proxy_cache` (e.g. via cron) to drop entries older than a
 configurable threshold (`--max-age <seconds>`, default 86400).
