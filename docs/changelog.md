@@ -1,5 +1,20 @@
 # Changelog
 
+## 4.0.0-beta-5 / 3.8.2 - 2026-12-17
+
+Security releases:
+- prevent XSS on ajax-proxy
+- harden AjaxProxy SSRF validation against rebinding and CGNAT
+- enforce view rights on map editing and bound datalayer reads to their map
+- only let the map owner change map permissions
+
+Thanks you for reporting the issues privately (via security@umap-project.org):
+
+- Nuryudi BREAKDOWN (GitHub: bakayaroww)
+- Jeongwoong Yoon
+- Qedix by Qohere (https://qedix.qohere.ai) - GitHub username: @qedix
+
+
 ## 4.0.0-beta-4 - 2026-12-12
 
 * do not try to use invalid limit bounds by @yohanboniface in #3623
