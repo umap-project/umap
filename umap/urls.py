@@ -81,9 +81,6 @@ i18n_urls += decorated_patterns(
         views.map_preview_settings,
         name="map_preview_settings",
     ),
-)
-i18n_urls += decorated_patterns(
-    [can_view_map, datalayer_belong_to_map, cache_control(must_revalidate=True)],
     path(
         "datalayer/<int:map_id>/<uuid:pk>/",
         views.DataLayerView.as_view(),

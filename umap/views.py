@@ -1299,16 +1299,7 @@ class DataLayerView(BaseDetailView):
     model = DataLayer
 
     def get_queryset(self):
-        # The URL carries the map id: only serve layers of this map, and
-        # skip the ones in the trash.
-        return (
-            super()
-            .get_queryset()
-            .filter(
-                map_id=self.kwargs["map_id"],
-                share_status=DataLayer.INHERIT,
-            )
-        )
+        return self.kwargs["map_inst"].datalayers
 
     @property
     def accepts_gzip(self):
@@ -1518,14 +1509,7 @@ class DataLayerVersions(BaseDetailView):
     model = DataLayer
 
     def get_queryset(self):
-        return (
-            super()
-            .get_queryset()
-            .filter(
-                map_id=self.kwargs["map_id"],
-                share_status=DataLayer.INHERIT,
-            )
-        )
+        return self.kwargs["map_inst"].datalayers
 
     def render_to_response(self, context, **response_kwargs):
         return simple_json_response(versions=self.object.versions)

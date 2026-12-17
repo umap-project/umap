@@ -104,11 +104,11 @@ def test_cannot_read_datalayer_through_another_map(client, datalayer, map):
     other_map.share_status = Map.PUBLIC
     other_map.save()
     url = reverse("datalayer_view", args=(other_map.pk, datalayer.pk))
-    assert client.get(url).status_code == 403
+    assert client.get(url).status_code == 404
     url = reverse("datalayer_versions", args=(other_map.pk, datalayer.pk))
-    assert client.get(url).status_code == 403
+    assert client.get(url).status_code == 404
     url = reverse("datalayer_version", args=(other_map.pk, datalayer.pk, "1"))
-    assert client.get(url).status_code == 403
+    assert client.get(url).status_code == 404
 
 
 def test_cannot_read_deleted_datalayer(client, datalayer, map):
