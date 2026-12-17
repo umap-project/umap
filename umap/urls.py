@@ -77,6 +77,11 @@ i18n_urls += decorated_patterns(
         "map/<int:map_id>/geojson/", views.MapViewGeoJSON.as_view(), name="map_geojson"
     ),
     path(
+        "map/<int:map_id>/preview-settings/",
+        views.map_preview_settings,
+        name="map_preview_settings",
+    ),
+    path(
         "datalayer/<int:map_id>/<uuid:pk>/",
         views.DataLayerView.as_view(),
         name="datalayer_view",

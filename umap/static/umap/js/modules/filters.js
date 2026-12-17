@@ -209,6 +209,7 @@ export class Filters {
   }
 
   load() {
+    this.available.clear()
     let filters = this._parent.properties.filters
     if (!Array.isArray(filters)) filters = []
     for (const filter of filters) {

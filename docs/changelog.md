@@ -1,5 +1,77 @@
 # Changelog
 
+## 4.0.0-beta-4 - 2026-12-12
+
+* do not try to use invalid limit bounds by @yohanboniface in #3623
+* do not fail on invalid colour by @yohanboniface in #3622
+
+## 4.0.0-beta-3 - 2026-12-10
+
+* do not show route waypoints in view mode by @yohanboniface in #3610
+* do not allow editing the geometry of a route by @yohanboniface in #3611
+* allow to continue a route by @yohanboniface in #3612
+* limit the size of the popup on small screens by @yohanboniface in #3613
+* fit the button in the edit header in small screen by @yohanboniface in #3614
+* render lines and polygon in cluster layers by @yohanboniface in #3615
+* activate scrollwheelzoom on click only in iframe mode in #3616
+
+## 4.0.0-beta-2 - 2026-12-09
+
+* draw a dashed line while drawing a route by @yohanboniface in #3600
+* do not show features' tooltip when hovering map control/panel by @yohanboniface in #3597
+* do not compute dashboard maps settings until user shows it by @yohanboniface in #3599
+* always draw labels on top of features by @yohanboniface in #3604
+* replace deprecated_auth_backend by a mixin by @yohanboniface in #3601
+* switch geos_thread_cleanup to signals by @yohanboniface in #3602
+* make sure image fits panel / popup by @yohanboniface in #3607
+* allow back png/jpg export by @yohanboniface in #3605
+* do not force focus on the map when in iframe by @yohanboniface in #3608
+* remove tests from builds by @yohanboniface in #3598
+
+## 4.0.0-beta-1 - 2026-12-08
+
+* Breaking: Postgis bumped to 17 (per Django upgrade) on the Docker image, so dump/restore is mandatory
+  when upgrading.
+* make sure to clear existing filter before undoing a creation
+
+## 4.0.0-beta-0 - 2026-12-07
+
+* do not show measures for too complex paths by @yohanboniface in #3576
+* allow setting stroke in conditional style rules by @xecanto in #3577
+* explicit message for user pages with no (public) maps by @davidbgk in #3579
+* overlay should always be rendered above background by @yohanboniface in #3581
+* fix country import by @yohanboniface in #3582
+* use the group color for child layers in the caption legend by @brevitywithorion in #3586
+* pass the default ttl to the proxy for ?dataUrl= links by @xecanto in #3589
+* hide "Create a map" for anonymous users when UMAP_ALLOW_ANONYMOUS is off by @brevitywithorion in #3584
+* mark App as dirty after a .umap import by @yohanboniface in #3580
+
+### New Contributors
+* @xecanto made their first contribution in #3577
+* @brevitywithorion made their first contribution in #3586
+
+## 4.0.0-alpha-1 - 2026-12-02
+
+* rework selection and distinguish between edit selection and normal selection by @yohanboniface in #3560
+* rework keyboards shortcuts and mouse combinations by @yohanboniface in #3561
+* allow to download a single feature as GPX by @yohanboniface in #3532
+* bottom bar was missing map name at load or after activating it by @yohanboniface in #3526
+* increase hit tolerance by @yohanboniface in #3533
+* honour opacity for icons by @yohanboniface in #3536
+* Add an AGENTS.md file with explicit instructions by @davidbgk in #3557
+* fix broken "continue line" + add back backward continue by @yohanboniface in #3562
+* Show specific errors for CSV imports without features by @pavog in #3554
+* Fix JSDoc in engine.js, hlc.js, utils.js by @pavog in #3565
+* rework draw and measure code by @yohanboniface in #3575
+* add in Dokku doc command to increase upload size by @yohanboniface in #3529
+* Remove dead umap.controls.js (Leaflet leftover) by @pavog in #3564
+* update db service in docker compose example by @pavog in #3555
+* add Cloudron deployment page by @wazolab in #3546
+
+### New Contributors
+* @pavog made their first contribution in #3555
+* @wazolab made their first contribution in #3546
+
 ## 4.0.0-alpha-0 - 2026-10-29
 
 This version is about switching from Leaflet to OpenLayers as rendering engine.

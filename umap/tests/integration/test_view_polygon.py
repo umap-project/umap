@@ -50,6 +50,20 @@ def test_should_open_popup_on_click(
     assert_screenshot(page, suffix="highlighted", clip=clip)
 
 
+@pytest.mark.parametrize("fill_color", ["erben", "{tint}"])
+def test_invalid_color_should_fallback(
+    live_server, map, page, wait_for_loaded, assert_screenshot, fill_color
+):
+    data = deepcopy(DATALAYER_DATA)
+    properties = data["features"][0]["properties"]
+    properties["tint"] = "erben"
+    properties["_umap_options"] = {"fillColor": fill_color}
+    DataLayerFactory(map=map, data=data)
+    page.goto(f"{live_server.url}{map.get_absolute_url()}#6/53.09/12.16")
+    wait_for_loaded(page)
+    assert_screenshot(page, ui=False)
+
+
 def test_should_not_react_to_click_if_interactive_false(
     live_server, map, page, wait_for_loaded
 ):

@@ -149,4 +149,19 @@ describe('Schema', () => {
       )
     })
   })
+
+  describe('#resolveVariables()', () => {
+    it('should keep a value without variable', () => {
+      assert.equal(Schema.resolveVariables('red', 'color', {}), 'red')
+    })
+    it('should replace a variable by its value', () => {
+      assert.equal(Schema.resolveVariables('{tint}', 'color', { tint: 'red' }), 'red')
+    })
+    it('should use the static fallback of a variable', () => {
+      assert.equal(Schema.resolveVariables('{tint|"red"}', 'color', {}), 'red')
+    })
+    it('should give the default of the field for an unresolved variable', () => {
+      assert.equal(Schema.resolveVariables('{tint}', 'color', {}), 'DarkBlue')
+    })
+  })
 })

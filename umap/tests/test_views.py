@@ -482,6 +482,24 @@ def test_read_only_hides_create_buttons_if_enabled(client, settings):
 @pytest.mark.django_db
 def test_read_only_shows_create_buttons_if_disabled(client, settings):
     settings.UMAP_READONLY = False
+    settings.UMAP_ALLOW_ANONYMOUS = True
+    response = client.get(reverse("home"))
+    assert "Create a map" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_create_button_hidden_for_anonymous_if_not_allowed(client, settings):
+    settings.UMAP_ALLOW_ANONYMOUS = False
+    response = client.get(reverse("home"))
+    assert "Create a map" not in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_create_button_shown_for_logged_in_user_if_anonymous_not_allowed(
+    client, user, settings
+):
+    settings.UMAP_ALLOW_ANONYMOUS = False
+    client.login(username=user.username, password="123123")
     response = client.get(reverse("home"))
     assert "Create a map" in response.content.decode()
 
@@ -568,6 +586,36 @@ def test_user_profile_does_not_allow_to_edit_other_fields(client, map):
     user = User.objects.get(pk=map.owner.pk)
     assert user.email != new_email
     assert user.is_superuser is False
+
+
+@pytest.fixture
+def deprecated_backend_client(client, settings, user):
+    backend = "django.contrib.auth.backends.AllowAllUsersModelBackend"
+    settings.AUTHENTICATION_BACKENDS = [
+        "django.contrib.auth.backends.ModelBackend",
+        backend,
+    ]
+    settings.DEPRECATED_AUTHENTICATION_BACKENDS = [backend]
+    client.force_login(user, backend=backend)
+    return client
+
+
+@pytest.mark.django_db
+def test_deprecated_backend_redirects_map_view_to_profile(
+    deprecated_backend_client, map
+):
+    response = deprecated_backend_client.get(map.get_absolute_url(), follow=True)
+    assert response.redirect_chain == [(reverse("user_profile"), 302)]
+    assert "AllowAllUsersModelBackend" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_deprecated_backend_redirects_map_new_to_profile(
+    deprecated_backend_client, tilelayer
+):
+    response = deprecated_backend_client.get(reverse("map_new"))
+    assert response.status_code == 302
+    assert response["Location"] == reverse("user_profile")
 
 
 def test_favicon_redirection(client):

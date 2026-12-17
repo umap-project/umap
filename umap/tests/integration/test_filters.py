@@ -576,6 +576,27 @@ def test_can_create_new_filter_on_map_from_panel(live_server, page, openmap):
     ]
 
 
+def test_undo_filter_creation_removes_it(live_server, page, openmap):
+    openmap.settings["properties"]["onLoadPanel"] = "datafilters"
+    openmap.settings["properties"]["fields"] = [
+        {"key": "name", "type": "String"},
+        {"key": "foobar", "type": "Number"},
+    ]
+    openmap.save()
+    DataLayerFactory(map=openmap, data=DATALAYER_DATA1)
+    page.goto(f"{live_server.url}{openmap.get_absolute_url()}?edit")
+    page.get_by_role("button", name="Manage filters").click()
+    page.get_by_role("button", name="Add filter").first.click()
+    page.get_by_label("Filter on").select_option("foobar")
+    page.get_by_role("textbox", name="Human readable name").fill("Foo Bar")
+    page.wait_for_timeout(300)  # Input throttling.
+    page.get_by_role("button", name="OK").click()
+    filter_group = page.locator(".panel.left").get_by_role("group", name="Foo Bar")
+    expect(filter_group).to_be_visible()
+    page.locator(".edit-undo").click()
+    expect(filter_group).to_be_hidden()
+
+
 def test_can_create_new_filter_on_datalayer_from_panel(live_server, page, openmap):
     openmap.settings["properties"]["fields"] = [
         {"key": "name", "type": "String"},

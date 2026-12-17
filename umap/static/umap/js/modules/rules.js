@@ -90,8 +90,8 @@ class Rule {
     return this.operator(this.expected, this.cast(props[this.field.key]))
   }
 
-  getOption(option) {
-    return this.properties[option]
+  getProperty(key) {
+    return this.properties[key]
   }
 
   async edit() {
@@ -113,6 +113,7 @@ class Rule {
       'properties.iconUrl',
       'properties.iconOpacity',
       'properties.opacity',
+      'properties.stroke',
       'properties.weight',
       'properties.fill',
       'properties.fillColor',
@@ -218,7 +219,9 @@ class Rule {
       Utils.sanitizeVars`<li><span class="color-box" data-ref=colorBox></span>${this.label}</li>`
     )
     const bgcolor =
-      this.properties.fillColor || this.properties.color || this.parent.getColor()
+      this.properties.fillColor ||
+      this.properties.color ||
+      this.parent.getProperty('color')
     const symbol = this.properties.iconUrl
     colorBox.style.backgroundColor = bgcolor
     if (symbol && symbol !== Schema.SCHEMA.iconUrl.default) {
@@ -330,7 +333,7 @@ export default class Rules {
     })
   }
 
-  getOption(key, feature) {
+  getProperty(key, feature) {
     for (const rule of this.rules) {
       if (rule.match(feature.properties)) {
         const value = rule.properties[key]

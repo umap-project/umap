@@ -1,5 +1,7 @@
-import { noModifierKeys } from 'ol/events/condition.js'
+import Collection from 'ol/Collection.js'
+import { altKeyOnly, altShiftKeysOnly, noModifierKeys } from 'ol/events/condition.js'
 import MultiPoint from 'ol/geom/MultiPoint.js'
+import { defaults as defaultInteractions } from 'ol/interaction/defaults.js'
 import MouseWheelZoom from 'ol/interaction/MouseWheelZoom.js'
 import VectorLayer from 'ol/layer/Vector.js'
 import { default as OLMap } from 'ol/Map.js'
@@ -24,17 +26,37 @@ import {
 import TileLayerManager from './tilelayer.js'
 import {
   fromOLExtent,
+  HIT_TOLERANCE,
   invertPolygon,
   loadFonts,
+  mapToBlob,
+  popupAnchor,
   readFeature,
   readGeometry,
   rgba,
+  targetFeature,
   toOLExtent,
   writeFeature,
 } from './utils.js'
+import Tooltip from '../ui/tooltip.js'
+import { measured } from './measure.js'
 
 const POINT_ZINDEX_OFFSET = 10000
-const HIGHLIGHT_ZINDEX = 1e6
+const LABEL_ZINDEX_OFFSET = 2 * POINT_ZINDEX_OFFSET
+const HIGHLIGHT_RANK = 1e6
+
+const VERTEX_STYLE = new Style({
+  image: new CircleStyle({
+    radius: 5,
+    fill: new Fill({ color: '#fff' }),
+    stroke: new Stroke({ color: '#333', width: 2 }),
+  }),
+  geometry: (feature) => {
+    const geometry = feature.getGeometry()
+    return new MultiPoint(geometry.getFlatCoordinates(), geometry.getLayout())
+  },
+  zIndex: HIGHLIGHT_RANK + 1,
+})
 
 const POPUP_ARROW_HEIGHT = 12
 const FIT_PADDING = [50, 50, 50, 50]
@@ -55,18 +77,29 @@ export class OLProxy {
     this.sources = {}
     this.layers = {}
     this.point = null
-    this.highlighted = null
+    this.selected = new Collection()
+    this.edited = new Collection()
     this.map = new OLMap({
       target: element,
       controls: [],
+      interactions: defaultInteractions({ mouseWheelZoom: false }).extend([
+        new MouseWheelZoom({ onFocusOnly: app.isEmbed }),
+      ]),
     })
-    this.mouseWheelZoom = this.map
-      .getInteractions()
-      .getArray()
-      .find((interaction) => interaction instanceof MouseWheelZoom)
+    // Shares the selected features: measures follow them as they are selected,
+    // unselected or modified.
+    this.measureLayer = new VectorLayer({
+      source: new VectorSource({ features: this.selected }),
+      style: (olFeature) => measured(olFeature, olFeature.umapStyles.color),
+      declutter: true,
+      visible: this.app.measuring,
+      zIndex: Number.POSITIVE_INFINITY,
+    })
+    this.map.addLayer(this.measureLayer)
     this.tilelayers = new TileLayerManager(this)
 
     this.map.on('pointermove', (event) => this.onPointerMove(event))
+    this.map.on('pointerdown', () => this.app.tooltip.close())
 
     const [container, { body }] = Utils.loadTemplateWithRefs(popupTemplate)
     this.popup = new Overlay({
@@ -80,6 +113,7 @@ export class OLProxy {
       },
     })
     this.popup.set('body', body)
+    this.tooltip = new Tooltip()
     this.map.addOverlay(this.popup)
     container.addEventListener('click', (event) => {
       if (event.target.closest('[data-close]')) this.app.fire('popup:close')
@@ -103,32 +137,71 @@ export class OLProxy {
     this.map.on('moveend', () => this.app.loader.stop('map-moving'))
   }
 
+  featureAt(pixel, options = {}) {
+    return this.map.forEachFeatureAtPixel(
+      pixel,
+      (feature) => (feature.get('interactive') ? feature : undefined),
+      { ...options, hitTolerance: HIT_TOLERANCE }
+    )
+  }
+
   onPointerMove(event) {
     if (event.dragging) return
-    const olFeature = this.map.forEachFeatureAtPixel(event.pixel, (feature) =>
-      feature.get('interactive') ? feature : undefined
-    )
+    // UI attached to the viewport (controls, panels) also relays its pointer moves to the map.
+    const overLayers = event.originalEvent.target.closest('.ol-layers')
+    const olFeature = overLayers ? this.featureAt(event.pixel) : undefined
     this.map.getTargetElement().style.cursor = olFeature ? 'pointer' : ''
     this.toggleTooltip(olFeature, event.originalEvent)
+    const target = this.app.editEnabled && olFeature && targetFeature(olFeature)
+    if (target !== this.hintTarget) {
+      this.hintTarget = target
+      this.app.tooltip.close()
+      if (target) {
+        const feature = this.getFeatureById(target.getId())
+        this.app.tooltip.open({ content: feature.getHoverEditMessage(), delay: 1000 })
+      }
+    }
+  }
+
+  async startDrawing({ type, style }) {
+    await this.editor?.startDrawing(type, this.style(type, style))
+  }
+
+  async startHole({ featureId, sourceId }) {
+    const olFeature = this.sources[sourceId].getFeatureById(featureId)
+    await this.editor?.startHole(olFeature)
+  }
+
+  async startShape({ featureId, sourceId }) {
+    const olFeature = this.sources[sourceId].getFeatureById(featureId)
+    const type = olFeature.getGeometry().getType().replace('Multi', '')
+    await this.editor?.startShape(olFeature, type)
+  }
+
+  async startContinueLine({ featureId, sourceId, index, atStart }) {
+    const olFeature = this.sources[sourceId].getFeatureById(featureId)
+    await this.editor?.startContinueLine(olFeature, index, atStart)
+  }
+
+  async continueRoute({ featureId, sourceId, atStart }) {
+    const olFeature = this.sources[sourceId].getFeatureById(featureId)
+    await this.editor?.continueRoute(olFeature, atStart)
   }
 
   proxyOutgoingEvents() {
     this.app.on('map:resize', () => this.map.updateSize())
-    this.app.on('draw:marker', async () => await this.editor?.startDrawing('Point'))
+    this.app.on('draw:start', async (event) => await this.startDrawing(event.detail))
+    this.app.on('draw:hole', async (event) => await this.startHole(event.detail))
+    this.app.on('draw:shape', async (event) => await this.startShape(event.detail))
     this.app.on(
-      'draw:linestring',
-      async () => await this.editor?.startDrawing('LineString')
-    )
-    this.app.on('draw:polygon', async () => await this.editor?.startDrawing('Polygon'))
-    this.app.on(
-      'draw:hole',
-      async (event) => await this.editor?.startHole(event.detail)
-    )
-    this.app.on(
-      'draw:shape',
-      async (event) => await this.editor?.startShape(event.detail)
+      'draw:continueline',
+      async (event) => await this.startContinueLine(event.detail)
     )
     this.app.on('draw:route', async () => await this.editor?.startRoute())
+    this.app.on(
+      'draw:continueroute',
+      async (event) => await this.continueRoute(event.detail)
+    )
     this.app.on('map:view:set', (event) => {
       const { easing, zoom, coordinates, callback } = event.detail
       this.setView({ coordinates, zoom, easing, callback })
@@ -137,34 +210,26 @@ export class OLProxy {
       const { easing, zoom, bounds, callback } = event.detail
       this.setView({ bounds, zoom, easing, callback })
     })
-    this.app.on('panel:show', (event) => {
-      const { content } = event.detail
-      this.app.panel.open({ content })
-      // Mimic popup behaviour
-      this.map.once('click', () => this.app.fire('panel:close'))
+    this.app.on('measure:toggle', (event) => {
+      this.measureLayer.setVisible(event.detail.measuring)
     })
     this.app.on('popup:show', (event) => {
       const { sourceId, id, content, center, mode } = event.detail
       const olFeature = this.sources[sourceId]?.getFeatureById(id)
       const popupOffsetY = olFeature?.umapStyles.popupOffsetY || 0
       this.popup.setOffset([0, popupOffsetY - POPUP_ARROW_HEIGHT])
-      this.popup.setPosition(fromLonLat(center))
+      this.popup.setPosition(
+        center ? fromLonLat(center) : olFeature && popupAnchor(olFeature.getGeometry())
+      )
       const body = this.popup.get('body')
       body.innerHTML = ''
       body.appendChild(content)
       this.popup.element.classList.toggle('umap-popup-large', mode === 'large')
-      this.highlight(sourceId, id)
     })
     this.app.on('popup:close', () => this.closePopup())
     this.app.on('map:show:point', (event) => this.showPoint(event.detail))
     this.app.on('map:hide:point', () => this.hidePoint())
-    this.app.on('feature:edit', (event) => {
-      const { sourceId, id } = event.detail
-      const olFeature = this.sources[sourceId]?.getFeatureById(id)
-      if (!olFeature) return
-      this.editor?.select.selectFeature(olFeature)
-    })
-    this.app.on('feature:endedit', () => this.editor?.select.clearSelection())
+    this.app.on('selection:changed', () => this.syncSelection())
     this.app.on('feature:reset', (event) => {
       const { sourceId, geojson } = event.detail
       const olFeature = this.sources[sourceId]?.getFeatureById(geojson.id)
@@ -184,10 +249,6 @@ export class OLProxy {
 
   get zoom() {
     return this.view.getZoom()
-  }
-
-  get resolution() {
-    return this.view.getResolution()
   }
 
   get bounds() {
@@ -243,7 +304,8 @@ export class OLProxy {
       maxZoom: this.view.getMaxZoom(),
       projection: this.view.getProjection(),
     }
-    this.limitExtent = bbox.some(Number.isNaN) ? undefined : toOLExtent(bbox)
+    const extent = toOLExtent(bbox)
+    this.limitExtent = extent.every(Number.isFinite) ? extent : undefined
     if (this.limitExtent) {
       options.extent = this.limitExtent
       const resolution = this.view.getResolutionForExtent(
@@ -289,6 +351,10 @@ export class OLProxy {
     this.map.getTargetElement().focus()
   }
 
+  hasFocus() {
+    return document.activeElement === this.map.getTargetElement()
+  }
+
   getFeatureById(id) {
     for (const layer of this.app.layers.tree) {
       if (layer.features.has(id)) {
@@ -308,7 +374,9 @@ export class OLProxy {
   }
 
   async render() {
-    this.focus()
+    // Focusing from within an iframe steals the focus from the host page and
+    // scrolls it to the map.
+    if (!this.app.isEmbed) this.focus()
     await loadFonts()
     await this.initCenter()
     const updateHash = () => {
@@ -339,11 +407,6 @@ export class OLProxy {
     })
     await this.tilelayers.init(this.app.properties.tilelayers)
     this.handleLimitBounds()
-    this.updateUI()
-  }
-
-  updateUI() {
-    this.mouseWheelZoom.setActive(this.app.getProperty('scrollWheelZoom'))
   }
 
   setDefaultCenter() {
@@ -406,15 +469,34 @@ export class OLProxy {
     return true
   }
 
-  hasSelection() {
-    return Boolean(this.editor?.select.getFeatures().getLength())
+  // An OL feature can be recreated, eg. when its feature moves to another
+  // datalayer, or be absent, eg. when filtered out: resync from the app selection
+  // whenever the sources change.
+  syncSelection() {
+    const { selection } = this.app
+    const resolve = (features) =>
+      features.map((feature) => this.findOLFeature(feature.id)).filter(Boolean)
+    const previous = [...this.selected.getArray()]
+    const selected = resolve(selection.features)
+    const edited = resolve(
+      selection.features.filter((feature) => selection.isEdited(feature))
+    )
+    const same = (collection, olFeatures) =>
+      collection.getLength() === olFeatures.length &&
+      olFeatures.every((olFeature, index) => olFeature === collection.item(index))
+    if (same(this.selected, selected) && same(this.edited, edited)) return
+    this.selected.clear()
+    this.selected.extend(selected)
+    this.edited.clear()
+    this.edited.extend(edited)
+    this.restyle([...previous, ...selected])
   }
 
-  get selection() {
-    return this.editor?.select
-      .getFeatures()
-      .getArray()
-      .map((olFeature) => this.getFeatureById(olFeature.getId()))
+  findOLFeature(id) {
+    for (const source of Object.values(this.sources)) {
+      const olFeature = source.getFeatureById(id)
+      if (olFeature) return olFeature
+    }
   }
 
   hasLayer(id) {
@@ -452,7 +534,7 @@ export class OLProxy {
   // Overlays are anchored to a coordinate: dragging a feature would leave them
   // behind, pointing at where it no longer is.
   hideOverlays() {
-    this.closePopup()
+    this.app.fire('popup:close')
     this.hidePoint()
   }
 
@@ -489,6 +571,9 @@ export class OLProxy {
     if (!feature) return
     const { geometry } = this.OLFeatureToGeojson(olFeature)
     feature.onCommit(geometry)
+    // The committed geometry is rounded: keep the map on the same coordinates
+    // as the data, eg. for matching a vertex under the pointer.
+    olFeature.setGeometry(readGeometry(geometry))
   }
 
   pushGeometry(layerId, featureId, geometry) {
@@ -503,22 +588,22 @@ export class OLProxy {
   }
 
   onClick(event) {
-    this.closePopup()
-    // Topmost interactive feature, skipping non-interactive ones.
-    const olFeature = this.map.forEachFeatureAtPixel(event.pixel, (feature) =>
-      feature.get('interactive') ? feature : undefined
-    )
-    if (!olFeature) return
+    const olFeature = this.featureAt(event.pixel)
+    if (!olFeature) {
+      this.app.selection.clear()
+      return
+    }
     const geometry = olFeature.getGeometry()
     // A point is anchored where it is drawn, which differs from its data position
     // once spiderfied.
     const anchor =
       geometry.getType() === 'Point' ? geometry.getCoordinates() : event.coordinate
-    const represented = olFeature.get('represents')
-    if (represented) {
-      this.onFeatureClick(represented.getId(), event, anchor)
-    } else if (olFeature.get('features')) {
+    const target = targetFeature(olFeature)
+    if (target) {
+      this.onFeatureClick(target.getId(), event, anchor)
+    } else {
       // Several features under one marker: the click spreads or zooms them, it opens nothing.
+      this.app.fire('popup:close')
       import('./cluster.js').then((Cluster) => {
         this.spider ??= new Cluster.Spider(this.map)
         Cluster.onClick(olFeature, {
@@ -527,8 +612,6 @@ export class OLProxy {
           app: this.app,
         })
       })
-    } else {
-      this.onFeatureClick(olFeature.getId(), event, anchor)
     }
   }
 
@@ -536,13 +619,10 @@ export class OLProxy {
     if (!id) return
     const uFeature = this.getFeatureById(id)
     if (!uFeature) return
-    if (this.map.measureTools?.enabled()) return
-    if (event.originalEvent.shiftKey) {
-      if (event.originalEvent.ctrlKey || event.originalEvent.metaKey) {
-        uFeature.datalayer.edit(event)
-      } else if (!uFeature.isReadOnly()) {
-        uFeature.edit()
-      }
+    if (altKeyOnly(event)) {
+      uFeature.toggleEditing()
+    } else if (altShiftKeysOnly(event)) {
+      uFeature.datalayer.edit()
     } else if (noModifierKeys(event) && !this.map.editTools?.drawing()) {
       // Events carry geographic lon/lat; the proxy converts to/from its projection.
       uFeature.view({ center: toLonLat(anchor) })
@@ -557,15 +637,11 @@ export class OLProxy {
       lng,
       pixel: [event.originalEvent.clientX, event.originalEvent.clientY],
     }
-    // Restrict hit-testing to our data layers, else Modify's vertex overlay wins.
-    const olFeature = this.map.forEachFeatureAtPixel(
-      event.pixel,
-      (feature) => (feature.get('interactive') ? feature : undefined),
-      {
-        layerFilter: (layer) => Object.values(this.sources).includes(layer.getSource()),
-      }
-    )
-    const feature = olFeature && this.getFeatureById(olFeature.getId())
+    const olFeature = this.featureAt(event.pixel)
+    const target = olFeature && targetFeature(olFeature)
+    const feature = target && this.getFeatureById(target.getId())
+    const vertex = this.editor?.vertexAtPointer()
+    if (vertex) appEvent.vertex = toLonLat(vertex)
     if (feature) feature.onContextMenu(appEvent)
     else this.app.onContextMenu(appEvent)
   }
@@ -573,8 +649,8 @@ export class OLProxy {
   removeFeature(id, featureId) {
     const olFeature = this.sources[id]?.getFeatureById(featureId)
     if (!olFeature) return
-    this.editor?.select?.getFeatures().remove(olFeature)
     this.sources[id].removeFeature(olFeature)
+    this.syncSelection()
   }
 
   clearLayer(id) {
@@ -582,11 +658,31 @@ export class OLProxy {
     if (source) source.clear()
   }
 
+  createLabelLayer(source, style = (feature) => feature.umapStyles.label) {
+    return new VectorLayer({
+      source,
+      style,
+      zIndexOffset: LABEL_ZINDEX_OFFSET,
+      declutter: 'labels',
+    })
+  }
+
+  createPathLayer(source) {
+    return new VectorLayer({
+      source,
+      style: (feature) => {
+        if (this.isPoint(feature)) return null
+        const { current, textPath } = feature.umapStyles
+        return [].concat(current, textPath ?? [])
+      },
+      editable: true,
+    })
+  }
+
   async createLayer(datalayer) {
     const source = new VectorSource()
     this.sources[datalayer.id] = source
     const layers = {}
-    const isPoint = (feature) => this.isPointGeometry(feature.getGeometry().getType())
 
     if (datalayer.Type?.type === 'Heat') {
       const { createHeatmapLayer } = await import('./heat.js')
@@ -594,30 +690,30 @@ export class OLProxy {
     } else if (datalayer.Type?.type === 'Cluster') {
       const { createClusterLayer } = await import('./cluster.js')
       layers.cluster = createClusterLayer(source, POINT_ZINDEX_OFFSET)
+      layers.label = this.createLabelLayer(source, (feature) =>
+        this.isPoint(feature) ? null : feature.umapStyles.label
+      )
+      layers.path = this.createPathLayer(source)
     } else {
       layers.point = new VectorLayer({
         source,
-        style: (feature, resolution) =>
-          isPoint(feature) ? feature.umapStyles.current : null,
+        style: (feature) => {
+          if (!this.isPoint(feature)) return null
+          const { current, textPath } = feature.umapStyles
+          return [].concat(current, textPath ?? [])
+        },
         zIndexOffset: POINT_ZINDEX_OFFSET,
         editable: true,
       })
-      // Labels and text above the paths but below the markers.
-      layers.path = new VectorLayer({
-        source,
-        style: (feature) => {
-          const { current, texts } = feature.umapStyles
-          if (isPoint(feature)) return texts
-          return [].concat(current, texts)
-        },
-        editable: true,
-      })
+      layers.path = this.createPathLayer(source)
+      layers.label = this.createLabelLayer(source)
     }
     this.layers[datalayer.id] = layers
     this.reorderLayers()
   }
 
-  isPointGeometry(type) {
+  isPoint(feature) {
+    const type = feature.getGeometry().getType()
     return type === 'Point' || type === 'MultiPoint'
   }
 
@@ -629,6 +725,7 @@ export class OLProxy {
 
   addFeature(id, geojson) {
     this.sources[id].addFeature(this.geojsonToOL(geojson))
+    this.syncSelection()
   }
 
   redraw(id, geojson) {
@@ -649,47 +746,55 @@ export class OLProxy {
       else added.push(this.geojsonToOL(feature))
     }
     source.addFeatures(added)
+    this.syncSelection()
   }
 
   redrawFeature(olFeature, geojson) {
-    if (geojson.route) {
-      olFeature.setGeometry(readGeometry(geojson.geometry))
-    }
+    olFeature.setGeometry(readGeometry(geojson.geometry))
     this.applyGeojson(olFeature, geojson)
   }
 
   applyGeojson(olFeature, geojson) {
-    const base = this.style(geojson)
+    const { style, route } = geojson
+    const render = (properties) =>
+      route
+        ? this.routeStyle(properties, route)
+        : this.style(geojson.geometry.type, properties)
+    const base = render(style)
+    const highlight = render({ ...style, ...geojson.highlight, rank: HIGHLIGHT_RANK })
     olFeature.umapStyles = {
       base: base.style,
-      highlight: this.style(geojson, true).style,
-      texts: base.texts,
+      highlight: highlight.style,
+      edit: [].concat(highlight.style, VERTEX_STYLE),
+      color: base.color,
+      textPath: base.textPath,
+      label: base.label,
       popupOffsetY: base.popupOffsetY,
     }
-    const interactive = geojson.style?.interactive !== false
+    const interactive = style.interactive !== false
     olFeature.setProperties(
       {
-        umapLabel: geojson.label,
+        umapLabel: style.label,
         interactive,
         editable: interactive && !geojson.readonly,
-        route: geojson.route,
+        route,
       },
       true // Do not ask for rerender, here, it will be donne on the next line.
     )
     this.applyStyle(olFeature)
   }
 
-  // A feature renders highlighted when its popup is open or it is selected in edit.
   isHighlighted(olFeature) {
-    return (
-      olFeature === this.highlighted ||
-      Boolean(this.editor?.select?.getFeatures().getArray().includes(olFeature))
-    )
+    return this.selected.getArray().includes(olFeature)
   }
 
   applyStyle(olFeature) {
     const styles = olFeature.umapStyles
-    styles.current = this.isHighlighted(olFeature) ? styles.highlight : styles.base
+    const isEdited = this.edited.getArray().includes(olFeature)
+    const isHighlighted = this.isHighlighted(olFeature)
+    if (isEdited) styles.current = styles.edit
+    else if (isHighlighted) styles.current = styles.highlight
+    else styles.current = styles.base
   }
 
   restyle(olFeatures) {
@@ -702,41 +807,31 @@ export class OLProxy {
 
   closePopup() {
     this.popup.setPosition(undefined)
-    this.unhighlight()
+    this.focus()
   }
 
-  highlight(sourceId, id) {
-    const olFeature = this.sources[sourceId]?.getFeatureById(id)
-    if (olFeature === this.highlighted) return
-    const previous = this.highlighted
-    this.highlighted = olFeature
-    this.restyle([previous, olFeature].filter(Boolean))
-  }
-
-  unhighlight() {
-    if (!this.highlighted) return
-    const olFeature = this.highlighted
-    this.highlighted = null
-    this.restyle([olFeature])
-  }
-
-  style(geojson, highlight = false) {
-    const base = geojson.style || {}
-    const properties = highlight ? { ...base, ...geojson.highlight } : base
-    const zIndex = highlight ? HIGHLIGHT_ZINDEX : geojson.zIndex
-    const textPath = makeTextPath(base.textPath, zIndex)
-    const label = makeLabel(geojson.label, zIndex)
+  style(type, properties) {
+    const zIndex = properties.rank
+    const textPath = makeTextPath(properties.textPath, zIndex)
+    const label = makeLabel(properties.label, zIndex)
     const texts = [textPath, label].filter(Boolean)
-    if (geojson.geometry.type === 'Point') {
+    if (type === 'Point') {
       const icon = makeIcon(properties, zIndex)
-      if (label) anchorLabel(label, icon.textAnchor, geojson.label.direction)
-      if (textPath) anchorTextPath(textPath, icon.textAnchor, base.textPath.offset)
-      return { style: icon.style, texts, popupOffsetY: icon.popupOffsetY }
+      if (label) anchorLabel(label, icon.textAnchor, properties.label.direction)
+      if (textPath) {
+        anchorTextPath(textPath, icon.textAnchor, properties.textPath.offset)
+      }
+      return {
+        style: icon.style,
+        textPath,
+        label,
+        popupOffsetY: icon.popupOffsetY,
+        color: properties.color,
+      }
     }
     for (const t of texts) {
       t.setGeometry((feature) => simplifyForText(feature.getGeometry(), this.zoom))
     }
-    const style = []
     const stroke =
       properties.stroke === false
         ? undefined
@@ -754,30 +849,24 @@ export class OLProxy {
               properties.fillOpacity
             ),
           })
-    if (geojson.route) {
-      const route = readGeometry(geojson.route.geometry)
-      for (const t of texts) t.setGeometry(() => simplifyForText(route, this.zoom))
-      style.push(new Style({ geometry: route, stroke, fill, zIndex }))
-      style.push(
-        new Style({
-          image: new CircleStyle({
-            radius: 6,
-            fill: new Fill({
-              color: properties.fillColor || properties.color,
-            }),
-            stroke: new Stroke({ color: '#fff', width: 2 }),
-          }),
-        })
-      )
-    } else if (properties.mask) {
-      style.push(
-        new Style({ geometry: (f) => invertPolygon(f.getGeometry()), fill, zIndex })
-      )
-      style.push(new Style({ stroke, zIndex }))
-    } else {
-      style.push(new Style({ stroke, fill, zIndex }))
+    const style = properties.mask
+      ? [
+          new Style({ geometry: (f) => invertPolygon(f.getGeometry()), fill, zIndex }),
+          new Style({ stroke, zIndex }),
+        ]
+      : [new Style({ stroke, fill, zIndex })]
+    return { style, textPath, label, popupOffsetY: 0, color: properties.color }
+  }
+
+  // A route feature holds its waypoints, the routed line is drawn from the route.
+  routeStyle(properties, route) {
+    const rendered = this.style('LineString', properties)
+    const geometry = readGeometry(route.geometry)
+    for (const text of [rendered.textPath, rendered.label].filter(Boolean)) {
+      text.setGeometry(() => simplifyForText(geometry, this.zoom))
     }
-    return { style, texts, popupOffsetY: 0 }
+    for (const style of rendered.style) style.setGeometry(geometry)
+    return rendered
   }
 
   get hasExtent() {
@@ -799,34 +888,30 @@ export class OLProxy {
     }
   }
 
+  toBlob(type) {
+    return mapToBlob(this.map, type)
+  }
+
   async toggleLocate() {
     const { toggle } = await import('./geolocation.js')
     await toggle(this.map, this.app)
-  }
-
-  async toggleMeasure(type) {
-    if (!this.measureTool) {
-      const { MeasureTool } = await import('./measure.js')
-      this.measureTool = new MeasureTool(this.map)
-    }
-    this.measureTool.toggle(type)
   }
 
   toggleTooltip(olFeature, originalEvent) {
     const label = olFeature?.get('umapLabel')
     if (!label?.text || label.show !== null) {
       if (this.hovered) {
-        this.app.tooltip.close()
+        this.tooltip.close()
         this.hovered = null
       }
       return
     }
     const at = [originalEvent.clientX, originalEvent.clientY]
     if (this.hovered === olFeature) {
-      this.app.tooltip.anchorAt(at, label.direction)
+      this.tooltip.anchorAt(at, label.direction)
     } else {
       this.hovered = olFeature
-      this.app.tooltip.open({
+      this.tooltip.open({
         content: label.text,
         at,
         position: label.direction,

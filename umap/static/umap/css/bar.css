@@ -115,7 +115,6 @@
     height: var(--header-height);
     padding: 0 10px;
     text-align: start;
-    line-height: var(--control-size);
     cursor: auto;
     border-bottom: 1px solid #222;
     z-index: var(--zindex-panels);
@@ -123,6 +122,7 @@
     justify-content: space-between;
     background-color: var(--background-color);
     color: var(--text-color);
+    overflow: hidden;
 }
 
 .umap-left-edit-toolbox,
@@ -308,7 +308,6 @@
 @media all and (max-width: 480px) {
     .umap-main-edit-toolbox {
         flex-direction: column;
-        padding: var(--small-box-padding);
     }
 
     .umap-main-edit-toolbox>div {

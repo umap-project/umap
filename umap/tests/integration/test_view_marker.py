@@ -1,3 +1,4 @@
+import base64
 import re
 from copy import deepcopy
 
@@ -110,6 +111,47 @@ def test_should_open_popup_panel_on_click(
     expect(panel).to_be_hidden()
 
 
+def test_image_should_fit_popup_panel(
+    live_server, centered_map, page, wait_for_loaded, assert_screenshot
+):
+    svg = """
+    <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="200">
+      <rect width="1000" height="200" fill="gold" stroke="crimson" stroke-width="20"/>
+      <text x="30" y="120" font-size="60">← left</text>
+      <text x="970" y="120" font-size="60" text-anchor="end">right →</text>
+    </svg>
+    """
+    # Base64 keeps the markdown parser away from the SVG source.
+    image = f"data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}"
+    centered_map.settings["properties"]["popupShape"] = "Panel"
+    centered_map.save()
+    data = deepcopy(DATALAYER_DATA)
+    data["features"][0]["properties"]["description"] = f"{{{{{image}}}}}"
+    DataLayerFactory(map=centered_map, data=data)
+    page.goto(f"{live_server.url}{centered_map.get_absolute_url()}")
+    wait_for_loaded(page)
+    page.locator("#map").click(position=XY)
+    panel = page.locator(".panel.left.on")
+    expect(panel.locator("img")).to_be_visible()
+    assert_screenshot(panel)
+
+
+def test_unselecting_should_keep_panel_showing_other_content(
+    live_server, map, page, bootstrap, wait_for_loaded
+):
+    map.settings["properties"]["popupShape"] = "Panel"
+    map.save()
+    page.goto(f"{live_server.url}{map.get_absolute_url()}")
+    wait_for_loaded(page)
+    panel = page.locator(".panel.left.on")
+    page.locator("#map").click(position=XY)
+    expect(panel.get_by_role("heading", name="test marker")).to_be_visible()
+    page.get_by_title("Open browser").click()
+    expect(panel.locator(".umap-browser")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(panel.locator(".umap-browser")).to_be_visible()
+
+
 def test_extended_properties_in_popup(
     live_server, map, page, bootstrap, wait_for_loaded
 ):
@@ -151,3 +193,43 @@ def test_should_display_tooltip_on_hover(
     # Hover the marker icon (canvas hit-detection at the map center).
     page.locator("#map").hover(position={"x": 640, "y": 345})
     expect(page.get_by_text("Foo test marker")).to_be_visible()
+
+
+def test_should_not_hover_feature_under_a_control(
+    live_server, map, page, wait_for_loaded
+):
+    map.settings["properties"]["showLabel"] = None
+    map.save()
+    # A polygon covering the whole map, so a feature lies under every control.
+    DataLayerFactory(
+        map=map,
+        data={
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": {"name": "everywhere"},
+                    "geometry": {
+                        "type": "Polygon",
+                        "coordinates": [
+                            [
+                                [-170, -80],
+                                [170, -80],
+                                [170, 80],
+                                [-170, 80],
+                                [-170, -80],
+                            ]
+                        ],
+                    },
+                },
+            ],
+        },
+    )
+    page.goto(f"{live_server.url}{map.get_absolute_url()}")
+    wait_for_loaded(page)
+    page.locator("#map").hover(position=XY)
+    expect(page.get_by_text("everywhere")).to_be_visible()
+    expect(page.locator("#map")).to_have_css("cursor", "pointer")
+    page.get_by_label("Zoom in").hover()
+    expect(page.get_by_text("everywhere")).to_be_hidden()
+    expect(page.locator("#map")).not_to_have_css("cursor", "pointer")

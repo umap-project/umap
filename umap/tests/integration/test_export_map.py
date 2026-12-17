@@ -1,7 +1,9 @@
 import json
+from io import BytesIO
 from pathlib import Path
 
 import pytest
+from PIL import Image
 from playwright.sync_api import expect
 
 from ..base import DataLayerFactory
@@ -328,6 +330,88 @@ def test_geojson_export(map, live_server, bootstrap, page):
         ],
         "type": "FeatureCollection",
     }
+
+
+def export_image(page, format):
+    button = page.get_by_role("button", name=format, exact=True)
+    expect(button).to_be_visible()
+    with page.expect_download() as download_info:
+        button.click()
+    download = download_info.value
+    assert download.suggested_filename == f"test_map.{format}"
+    path = Path("/tmp/") / download.suggested_filename
+    download.save_as(path)
+    return path.read_bytes()
+
+
+@pytest.fixture
+def export_map(map, live_server, bootstrap, page, wait_for_loaded):
+    def export(format):
+        page.goto(f"{live_server.url}{map.get_absolute_url()}?share#6/53.406/6.757")
+        wait_for_loaded(page)
+        return export_image(page, format)
+
+    return export
+
+
+def test_png_export(export_map, assert_image):
+    png = export_map("png")
+    assert Image.open(BytesIO(png)).size == (1280, 720)
+    assert_image(png)
+
+
+@pytest.mark.browser_context_args(device_scale_factor=2)
+def test_png_export_on_hidpi_screen(export_map, assert_image):
+    png = export_map("png")
+    assert Image.open(BytesIO(png)).size == (1280, 720)
+    assert_image(png)
+
+
+@pytest.mark.browser_context_args(
+    device_scale_factor=1.8181818181818181, viewport={"width": 1390, "height": 975}
+)
+def test_png_export_with_fractional_pixel_ratio(export_map, assert_image):
+    png = export_map("png")
+    assert Image.open(BytesIO(png)).size == (1390, 975)
+    assert_image(png)
+
+
+def test_jpg_export(export_map, assert_image):
+    jpg = Image.open(BytesIO(export_map("jpg")))
+    assert jpg.format == "JPEG"
+    assert jpg.size == (1280, 720)
+    png = BytesIO()
+    jpg.save(png, format="PNG")
+    assert_image(png.getvalue())
+
+
+def test_image_export_with_icon_from_another_website(map, live_server, page):
+    icon = Path(__file__).parent.parent.parent / "static/umap/img/marker.png"
+    page.route(
+        "https://example.org/picto.png",
+        lambda route: route.fulfill(path=icon, content_type="image/png"),
+    )
+    DataLayerFactory(
+        map=map,
+        data={
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": {
+                        "name": "remote icon",
+                        "_umap_options": {"iconUrl": "https://example.org/picto.png"},
+                    },
+                    "geometry": {"type": "Point", "coordinates": [13.4, 48.9]},
+                }
+            ],
+        },
+    )
+    page.goto(f"{live_server.url}{map.get_absolute_url()}?share")
+    page.get_by_role("button", name="png", exact=True).click()
+    expect(page.locator('umap-alert div[data-level="error"]')).to_contain_text(
+        "An image from another website prevents exporting the map as image."
+    )
 
 
 def test_export_should_respect_filters(map, live_server, bootstrap, page):

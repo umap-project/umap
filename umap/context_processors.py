@@ -12,6 +12,7 @@ def settings(request):
         "SITE_URL": djsettings.SITE_URL,
         "ENABLE_ACCOUNT_LOGIN": djsettings.ENABLE_ACCOUNT_LOGIN,
         "UMAP_READONLY": djsettings.UMAP_READONLY,
+        "UMAP_ALLOW_ANONYMOUS": djsettings.UMAP_ALLOW_ANONYMOUS,
         "UMAP_DEMO_SITE": djsettings.UMAP_DEMO_SITE,
         "UMAP_HOST_INFOS": djsettings.UMAP_HOST_INFOS,
         "LOGIN_URL": get_login_url(),

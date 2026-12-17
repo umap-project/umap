@@ -46,12 +46,12 @@ def test_map_preview(page, live_server, tilelayer):
     expect(edit_button).to_be_visible()
 
 
-def test_map_preview_can_load_remote_geojson(page, live_server, tilelayer):
+def test_map_preview_can_load_remote_geojson(page, live_server, tilelayer, settings):
     def handle(route):
         route.fulfill(json=GEOJSON)
 
-    # Intercept the route to the proxy
-    page.route("*/**/ajax-proxy/**", handle)
+    # Intercept the route to the proxy, a proxy url without ttl would 404
+    page.route(f"*/**/ajax-proxy/{settings.DEFAULT_TTL}/**", handle)
 
     page.goto(f"{live_server.url}/map/?dataUrl=http://some.org/geo.json")
     page.get_by_title("Open browser").click()

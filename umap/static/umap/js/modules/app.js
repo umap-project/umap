@@ -1,5 +1,6 @@
 import { Alert, AlertCreation } from '../components/alerts/alert.js'
 import * as Clipboard from './clipboard.js'
+import { FEATURE_CLASSES } from './data/features.js'
 import { Fields } from './data/fields.js'
 import { DataLayer } from './data/layer.js'
 import * as DOMUtils from './domutils.js'
@@ -15,6 +16,7 @@ import { MapPermissions } from './permissions.js'
 import { Request, ServerRequest } from './request.js'
 import Rules from './rules.js'
 import * as Schema from './schema.js'
+import Selection from './selection.js'
 import Slideshow from './slideshow.js'
 import { BottomBar, EditBar, TopBar } from './ui/bar.js'
 import ContextMenu from './ui/contextmenu.js'
@@ -32,6 +34,7 @@ window.U = {}
 export default class App extends Utils.WithEvents {
   constructor(element, geojson) {
     super()
+    this._measuring = false
     // We need to call async function in the init process,
     // the init itself does not need to be awaited, but some calls
     // in the process must be blocker
@@ -160,25 +163,33 @@ export default class App extends Utils.WithEvents {
     // Global storage for retrieving datalayers and features.
     this.layers = new LayerManager()
     this.featuresIndex = {}
+    this.selection = new Selection(this)
 
     this.formatter = new Formatter(this)
 
     this.initDataLayers()
     this.on('datalayer:changed', () => this.onDataLayersChanged())
-    this.on('feature:endedit', (event) => {
-      if (this.editedFeature?.id === event.detail.id) {
-        this.editedFeature = null
-        this.editPanel.close()
+    this.on('selection:changed', (event) => {
+      if (event.detail.editEnded && this.editPanel.isOpen()) this.editPanel.close()
+      if (this.shownFeature && !this.selection.has(this.shownFeature)) {
+        this.shownFeature.closePopup()
       }
     })
+    this.shownFeature = null
+    for (const name of ['popup:close', 'panel:close']) {
+      this.on(name, () => {
+        this.shownFeature = null
+      })
+    }
     this.on('panel:show', (event) => {
       this.panel.setDefaultMode('expanded')
       this.panel.open({
         content: event.detail.content,
+        id: event.detail.id,
         actions: [this.panelBackButton()],
       })
     })
-    this.on('panel:close', () => this.panel.close())
+    this.on('panel:close', (event) => this.panel.close(event.detail?.id))
     this.on('feature:create', async (event) => {
       const datalayer = await this.defaultEditDataLayer()
       datalayer.makeFeature(event.detail.geojson).edit()
@@ -223,6 +234,7 @@ export default class App extends Utils.WithEvents {
       this.initShortcuts()
       this.onceDataLoaded(() => this.setViewFromQueryString())
       this.bottomBar.setup()
+      this.bottomBar.redraw()
       this.propagate()
     }
 
@@ -246,17 +258,14 @@ export default class App extends Utils.WithEvents {
     document.body.classList.toggle('umap-edit-enabled', value)
   }
 
-  get editedFeature() {
-    return this._editedFeature
+  get measuring() {
+    return this._measuring
   }
 
-  set editedFeature(feature) {
-    const previous = this._editedFeature
-    this._editedFeature = feature
-    if (previous && previous.id !== feature?.id) {
-      this.fire('feature:endedit', { id: previous.id })
-    }
-    this.fire('seteditedfeature')
+  set measuring(state) {
+    this._measuring = state
+    if (state) this.shownFeature?.closePopup()
+    this.fire('measure:toggle', { measuring: state })
   }
 
   get modifiedAt() {
@@ -339,7 +348,7 @@ export default class App extends Utils.WithEvents {
     // Other popup shapes coexist fine.
     const slug = this.searchParams.get('feature')
     const feature = slug ? this.featuresIndex[slug] : null
-    const featureOwnsPanel = feature?.getOption('popupShape') === 'Panel'
+    const featureOwnsPanel = feature?.getProperty('popupShape') === 'Panel'
     if (!featureOwnsPanel) {
       if (this.searchParams.has('share')) {
         this.loadShare().then((share) => share.open())
@@ -437,7 +446,7 @@ export default class App extends Utils.WithEvents {
       for (let dataUrl of dataUrls) {
         dataUrl = decodeURIComponent(dataUrl)
         dataUrl = this.renderUrl(dataUrl)
-        dataUrl = this.proxyUrl(dataUrl)
+        dataUrl = this.proxyUrl(dataUrl, Schema.SCHEMA.ttl.default)
         const datalayer = this.createDataLayer()
         await datalayer
           .importFromUrl(dataUrl, dataFormat)
@@ -466,17 +475,17 @@ export default class App extends Utils.WithEvents {
           {
             title: this.help.displayLabel('DRAW_MARKER', false),
             icon: 'icon-marker',
-            action: () => this.startDrawing('marker'),
+            action: () => this.startDrawing('Point'),
           },
           {
             title: this.help.displayLabel('DRAW_LINE', false),
             icon: 'icon-polyline',
-            action: () => this.startDrawing('linestring'),
+            action: () => this.startDrawing('LineString'),
           },
           {
             title: this.help.displayLabel('DRAW_POLYGON', false),
             icon: 'icon-polygon',
-            action: () => this.startDrawing('polygon'),
+            action: () => this.startDrawing('Polygon'),
           },
         ],
       })
@@ -563,8 +572,14 @@ export default class App extends Utils.WithEvents {
     this.controlManager.controls.search?.onClick()
   }
 
-  startDrawing(type) {
-    this.fire(`draw:${type}`)
+  async startDrawing(type) {
+    const datalayer = await this.defaultEditDataLayer()
+    const style = FEATURE_CLASSES[type].getStyle(datalayer)
+    this.fire('draw:start', { type, style })
+  }
+
+  startRoute() {
+    this.fire('draw:route')
   }
 
   hasEditMode() {
@@ -575,7 +590,7 @@ export default class App extends Utils.WithEvents {
   getProperty(key, feature) {
     let value
     if (feature) {
-      value = this.rules.getOption(key, feature)
+      value = this.rules.getProperty(key, feature)
       if (value !== undefined) return value
     }
     value = this.properties[key]
@@ -583,21 +598,47 @@ export default class App extends Utils.WithEvents {
     return Schema.SCHEMA[key]?.default
   }
 
-  getColor() {
-    return this.getProperty('color')
-  }
-
-  getOption(key, feature) {
-    // TODO: remove when field.js does not call blindly obj.getOption anymore
-    return this.getProperty(key, feature)
-  }
-
   renderUrl(url) {
     return Utils.greedyTemplate(url, this.mapProxy.getGeoContext(), true)
   }
 
   initShortcuts() {
+    const selected = () => this.selection.features[0]
+    const onSelected = () => this.selection.size === 1 && this.mapProxy.hasFocus()
+    const onEditable = () =>
+      this.editEnabled && onSelected() && !selected().isReadOnly()
     const shortcuts = {
+      Enter: {
+        if: onSelected,
+        do: () => {
+          if (this.shownFeature === selected()) selected().closePopup()
+          else selected().openPopup()
+        },
+      },
+      'Alt+Enter': {
+        if: onEditable,
+        do: () => selected().toggleEditing(),
+      },
+      'Shift+Alt+Enter': {
+        if: onEditable,
+        do: () => selected().datalayer.edit(),
+      },
+      Tab: {
+        if: onSelected,
+        do: () => this.selection.next(),
+      },
+      'Shift+Tab': {
+        if: onSelected,
+        do: () => this.selection.previous(),
+      },
+      Delete: {
+        if: () => onEditable(),
+        do: () => selected().del(),
+      },
+      Backspace: {
+        if: () => onEditable(),
+        do: () => selected().del(),
+      },
       Escape: {
         do: () => {
           if (this.importer?.dialog.visible) {
@@ -608,6 +649,8 @@ export default class App extends Utils.WithEvents {
             this.fullPanel?.close()
           } else if (this.editPanel?.isOpen()) {
             this.editPanel?.close()
+          } else if (this.selection.size) {
+            this.selection.clear()
           } else if (this.panel.isOpen()) {
             this.panel.close()
           }
@@ -639,15 +682,15 @@ export default class App extends Utils.WithEvents {
       },
       'Ctrl+m': {
         if: () => this.editEnabled,
-        do: () => this.startDrawing('marker'),
+        do: () => this.startDrawing('Point'),
       },
       'Ctrl+p': {
         if: () => this.editEnabled,
-        do: () => this.startDrawing('polygon'),
+        do: () => this.startDrawing('Polygon'),
       },
       'Ctrl+l': {
         if: () => this.editEnabled,
-        do: () => this.startDrawing('linestring'),
+        do: () => this.startDrawing('LineString'),
       },
       'Ctrl+i': {
         if: () => this.editEnabled,
@@ -822,18 +865,6 @@ export default class App extends Utils.WithEvents {
     }
   }
 
-  setProperties(newProperties) {
-    this.migrateLegacyProperties(newProperties)
-    for (const key of Object.keys(Schema.SCHEMA)) {
-      if (newProperties[key] !== undefined) {
-        this.properties[key] = newProperties[key]
-        if (key === 'rules') this.rules.load()
-        if (key === 'slideshow') this.slideshow.load()
-        // TODO: sync ?
-      }
-    }
-  }
-
   hasData() {
     for (const datalayer of this.layers.tree) {
       if (datalayer.hasData()) return true
@@ -936,7 +967,6 @@ export default class App extends Utils.WithEvents {
       UIFields.push(`properties.${name}Control`)
     }
     UIFields = UIFields.concat([
-      'properties.scrollWheelZoom',
       'properties.miniMapControl',
       'properties.scaleControl',
       'properties.onLoadPanel',
@@ -1116,7 +1146,7 @@ export default class App extends Utils.WithEvents {
           label: translate('Opacity'),
           // Without this, the field name ("opacity") collides with the
           // inheritable SCHEMA.opacity, so the initial value is read from
-          // app.getOption('opacity') instead of properties.overlay.opacity.
+          // app.getProperty('opacity') instead of properties.overlay.opacity.
           // TODO: remove me when schema is per-model instead of one global.
           inheritable: false,
         },
@@ -1501,7 +1531,7 @@ export default class App extends Utils.WithEvents {
   disableEdit() {
     if (this.isDirty) return
     this.drop?.disable()
-    this.editedFeature = null
+    this.selection.clear()
     this.editEnabled = false
     this.fire('edit:disabled')
     this.editPanel.close()
@@ -1534,19 +1564,30 @@ export default class App extends Utils.WithEvents {
   }
 
   render(fields = []) {
+    if (fields.includes('properties.permissions')) {
+      this.topBar.redraw()
+    }
     // Propagate will remove the fields it has already
     // processed
     fields = this.propagate(fields)
+    if (fields.includes('properties.fields')) {
+      this.fields.pull()
+    }
     if (fields.includes('properties.filters')) {
       this.filters.load()
     }
-
+    if (
+      fields.includes('properties.slideshow') ||
+      fields.includes('properties.slideshow.active')
+    ) {
+      this.slideshow.load()
+      this.bottomBar.redraw()
+    }
     const impacts = Schema.getImpacts(fields)
     for (const impact of impacts) {
       switch (impact) {
         case 'ui':
           this.controlManager.update()
-          this.mapProxy.updateUI()
           this.browser?.redraw()
           this.topBar.redraw()
           this.bottomBar.redraw()
@@ -1586,15 +1627,17 @@ export default class App extends Utils.WithEvents {
   // This method does a targeted update of the UI,
   // it would be merged with `render`` method and the
   // SCHEMA at some point
-  propagate(fields = []) {
+  propagate(fields = [], root = document) {
+    const eachElement = (selector, callback) =>
+      Utils.eachElement(selector, callback, root)
     const impacts = {
       'properties.name': () => {
-        Utils.eachElement('.map-name', (el) => {
+        eachElement('.map-name', (el) => {
           el.textContent = this.getDisplayName()
         })
       },
       user: () => {
-        Utils.eachElement('.umap-user .username', (el) => {
+        eachElement('.umap-user .username', (el) => {
           if (this.permissions.userIsAuth()) {
             el.textContent = this.properties.user.name
           }
@@ -1603,20 +1646,15 @@ export default class App extends Utils.WithEvents {
       'properties.permissions': () => {
         const status = this.permissions.getShareStatusDisplay()
         if (status) {
-          Utils.eachElement('.share-status', (el) => {
+          eachElement('.share-status', (el) => {
             el.textContent = translate('Visibility: {status}', {
               status: status,
             })
           })
         }
-        this.topBar.redraw()
-      },
-      'properties.slideshow.active': () => {
-        this.slideshow.load()
-        this.bottomBar.redraw()
       },
       numberOfConnectedPeers: () => {
-        Utils.eachElement('.connected-peers span', (el) => {
+        eachElement('.connected-peers span', (el) => {
           if (this.journal?.websocketConnected) {
             el.textContent = Object.keys(this.journal.getPeers()).length
           } else {
@@ -1626,11 +1664,11 @@ export default class App extends Utils.WithEvents {
         })
       },
       'properties.starred': () => {
-        Utils.eachElement('.map-star', (el) => {
+        eachElement('.map-star', (el) => {
           el.classList.toggle('icon-starred', this.properties.starred)
           el.classList.toggle('icon-star', !this.properties.starred)
         })
-        Utils.eachElement('.map-stars', (el) => {
+        eachElement('.map-stars', (el) => {
           el.textContent = this.properties.stars || 0
         })
       },
@@ -1888,15 +1926,23 @@ export default class App extends Utils.WithEvents {
     if (importedData.properties?.iconUrl?.startsWith('/')) {
       importedData.properties.iconUrl = remoteOrigin + importedData.properties.iconUrl
     }
+    this.migrateLegacyProperties(importedData.properties)
+    const imported = Object.entries(importedData.properties).filter(
+      ([key, value]) => Object.hasOwn(Schema.SCHEMA, key) && value !== undefined
+    )
+    const properties = { ...this.properties, ...Object.fromEntries(imported) }
+    if (importedData.geometry) {
+      properties.center = importedData.geometry.coordinates
+    }
     const oldProperties = Utils.CopyJSON(this.properties)
-    this.setProperties(importedData.properties)
+    this.properties = properties
     // Imported properties do not go through the journaled form flow, so
-    // record them in the journal: without a dirty operation for the map
-    // itself, saving would only persist the imported layers, and the new
-    // map properties (eg. filters) would be lost on reload.
+    // record the changed ones in the journal: without a dirty operation
+    // for the map itself, saving would only persist the imported layers,
+    // and the new map properties (eg. filters) would be lost on reload.
+    // Unchanged properties are skipped, so a no-op import stays clean.
     if (this.journal) {
-      for (const key of Object.keys(Schema.SCHEMA)) {
-        if (importedData.properties[key] === undefined) continue
+      for (const [key] of imported) {
         if (Utils.deepEqual(this.properties[key], oldProperties[key])) continue
         this.journal.update(
           `properties.${key}`,
@@ -1906,9 +1952,6 @@ export default class App extends Utils.WithEvents {
       }
     }
 
-    if (importedData.geometry) {
-      this.properties.center = importedData.geometry.coordinates
-    }
     for (const spec of importedData.layers) {
       // Never trust an id at this stage
       delete spec?.id
@@ -1919,14 +1962,8 @@ export default class App extends Utils.WithEvents {
       const datalayer = this.createDataLayer(spec)
     }
 
-    // For now render->propagate expect a `properties.` prefix.
-    // Remove this when we have refactored schema and render.
-    const fields = Object.keys(importedData.properties).map(
-      (field) => `properties.${field}`
-    )
-    this.fields.pull()
     this.filters.load()
-    this.render(fields)
+    this.render(Utils.changedProperties(oldProperties, this.properties))
     this.mapProxy.setDefaultCenter()
   }
 
@@ -2059,11 +2096,11 @@ export default class App extends Utils.WithEvents {
     this.journal._undoManager.redo()
   }
 
-  async openPrinter(action) {
+  async openPrinter() {
     if (!this._printer) {
       const Printer = (await import('./printer.js')).default
       this._printer = new Printer(this)
     }
-    this._printer.open(action)
+    this._printer.open()
   }
 }

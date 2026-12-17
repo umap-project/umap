@@ -5,9 +5,10 @@ import Polygon from 'ol/geom/Polygon.js'
 import Draw from 'ol/interaction/Draw.js'
 
 export default class DrawHole {
-  constructor(map, feature) {
+  constructor(map, feature, style) {
     this.map = map
     this.feature = feature
+    this.style = style
     this.isMulti = this.feature.getGeometry().getType() === 'MultiPolygon'
   }
 
@@ -18,6 +19,7 @@ export default class DrawHole {
       type: 'Polygon',
       stopClick: true,
       // TODO add style to remove fill for hole drawing.
+      style: this.style,
     })
     this.draw.on('drawstart', (event) => this.onDrawStart(event))
     this.map.addInteraction(this.draw)

@@ -7,3 +7,4 @@ class UmapConfig(AppConfig):
 
     def ready(self):
         from . import checks  # noqa: F401  (registers system checks)
+        from . import signals  # noqa: F401

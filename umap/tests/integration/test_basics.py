@@ -15,7 +15,7 @@ def test_page_title(page, live_server):
     "lang,link_name,link_url",
     [("fr", "Créer une carte", "/fr/map/new/"), ("en", "Create a map", "/en/map/new/")],
 )
-def test_create_map_link(page, live_server, lang, link_name, link_url):
+def test_create_map_link(page, live_server, lang, link_name, link_url, allow_anonymous):
     page.goto(f"{live_server.url}/{lang}/")
     create_map_button = page.locator("header nav a.button")
     expect(create_map_button).to_have_text(link_name)

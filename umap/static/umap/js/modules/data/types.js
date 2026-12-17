@@ -28,7 +28,7 @@ function buildCaption(items) {
   const ul = DOMUtils.loadTemplate('<ul></ul>')
   for (const [color, label] of items) {
     // TODO: do we really need this?
-    // const opacity = this.datalayer.getOption('fillOpacity')
+    // const opacity = this.datalayer.getProperty('fillOpacity')
     const li = DOMUtils.loadTemplate(Utils.sanitizeVars`
       <li>
         <span class="datalayer-color" style="background-color: ${color};"></span>

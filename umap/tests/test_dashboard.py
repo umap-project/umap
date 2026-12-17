@@ -1,10 +1,12 @@
 import pytest
 from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from umap.models import Map
 
-from .base import MapFactory, UserFactory
+from .base import DataLayerFactory, MapFactory, UserFactory
 
 User = get_user_model()
 
@@ -80,6 +82,21 @@ def test_user_dashboard_display_user_maps_distinct(client, map):
     body = response.content.decode()
     assert body.count(f'<a href="/en/map/test-map_{map.pk}">test map</a>') == 1
     assert body.count(anonymap.name) == 0
+
+
+def test_user_dashboard_queries_do_not_grow_with_maps(client, map, datalayer):
+    client.login(username=map.owner.username, password="123123")
+
+    def count_queries():
+        with CaptureQueriesContext(connection) as context:
+            response = client.get(reverse("user_dashboard"))
+        assert response.status_code == 200
+        return len(context.captured_queries)
+
+    with_one_map = count_queries()
+    for _ in range(2):
+        DataLayerFactory(map=MapFactory(owner=map.owner))
+    assert count_queries() == with_one_map
 
 
 def test_user_dashboard_search(client, map):

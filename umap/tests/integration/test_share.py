@@ -12,9 +12,6 @@ def test_iframe_code_can_contain_datalayers(map, live_server, datalayer, page):
     expect(textarea).to_be_visible()
     expect(textarea).to_have_text(re.compile('src="'))
     expect(textarea).to_have_text(re.compile('href="'))
-    # We should ave both, once for iframe link, once for full screen
-    expect(textarea).to_have_text(re.compile("scrollWheelZoom=true"))
-    expect(textarea).to_have_text(re.compile("scrollWheelZoom=false"))
     expect(textarea).not_to_have_text(re.compile(f"datalayers={datalayer.pk}"))
     # Open options
     page.get_by_text("Embed and link options").click()

@@ -39,20 +39,20 @@ dependencies = [
   "psycopg==3.3.4",
   "requests==2.34.2",
   "rcssmin==1.2.2",
-  "rjsmin==1.2.5",
-  "social-auth-core==6.2.0",
-  "social-auth-app-django==7.2.0"
+  "rjsmin==1.3.0",
+  "social-auth-core==7.3.0",
+  "social-auth-app-django==8.2.0"
 ]
 
 [project.optional-dependencies]
 dev = [
-  "Django==6.0.8",
+  "Django==6.1.4",
   "django-debug-toolbar==7.0.0",
-  "hatch==1.18.0",
-  "ruff==0.16.4",
+  "hatch==1.18.2",
+  "ruff==0.17.6",
   "djlint==1.44.2",
   "mkdocs==1.6.1",
-  "mkdocs-material==9.7.7",
+  "mkdocs-material==9.8.2",
   "mkdocs-static-i18n==1.3.1",
   "vermin==1.8.0",
   "pymdown-extensions==11.0.1",
@@ -63,23 +63,23 @@ test = [
   "factory-boy==3.3.3",
   "pixelmatch>=0.4.0",
   "playwright>=1.39",
-  "pytest==9.1.1",
-  "pytest-asyncio==1.4.0",
+  "pytest==9.2.0",
+  "pytest-asyncio==1.4.1.post1",
   "pytest-django==4.14.0",
   "pytest-playwright==0.9.0",
-  "pytest-rerunfailures==16.6",
+  "pytest-rerunfailures==16.7",
   "pytest-xdist>=3.5.0,<4",
-  "moto[s3]==5.2.2"
+  "moto[s3]==5.2.6"
 ]
 deploy = [
-  "Django==6.0.8",
+  "Django==6.1.4",
 ]
 s3 = [
   "django-storages[s3]==1.14.6",
 ]
 sync = [
-  "uvicorn==0.52.3",
-  "pydantic==2.13.5",
+  "uvicorn==0.54.0",
+  "pydantic==2.14.2",
   "redis==8.1.0",
   "websockets==17.1",
 ]
@@ -94,9 +94,18 @@ artifacts = ["umap/static/umap/dist/"]
 include = [
   "/umap",
 ]
+exclude = [
+  "/umap/tests",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["umap"]
+exclude = [
+  "/umap/tests",
+  "/umap/static/umap/js/**/*.js",
+  "/umap/static/umap/unittests",
+  "/umap/static/umap/locale/*.json",
+]
 
 [tool.hatch.metadata]
 allow-direct-references = true

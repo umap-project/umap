@@ -382,7 +382,7 @@ class UserDashboard(PaginatorMixin, DetailView, SearchMixin):
         search_qs = self.get_search_queryset(qs)
         if isinstance(search_qs, QuerySet):
             qs = search_qs
-        qs = qs.for_user(self.object)
+        qs = qs.select_related("owner").for_user(self.object)
         return qs.order_by("-modified_at")
 
     def get_context_data(self, **kwargs):
@@ -404,7 +404,7 @@ class UserTemplates(PaginatorMixin, DetailView, SearchMixin):
         search_qs = self.get_search_queryset(qs)
         if isinstance(search_qs, QuerySet):
             qs = search_qs
-        qs = qs.for_user(self.object)
+        qs = qs.select_related("owner").for_user(self.object)
         return qs.order_by("-modified_at")
 
     def get_context_data(self, **kwargs):
@@ -635,6 +635,26 @@ class FormLessEditMixin:
         return self.get_form_class()(**kwargs)
 
 
+class DeprecatedAuthBackendMixin:
+    def render_to_response(self, context, **response_kwargs):
+        backend = self.request.session.get(BACKEND_SESSION_KEY)
+        if backend in settings.DEPRECATED_AUTHENTICATION_BACKENDS:
+            name = backend.split(".")[-1]
+            messages.error(
+                self.request,
+                _(
+                    "Using “%(name)s” to authenticate is deprecated and will be "
+                    "removed soon. "
+                    "Please configure another provider below before losing access "
+                    "to your account and maps. Then, please logout and login "
+                    "again with the new provider."
+                )
+                % {"name": name},
+            )
+            return HttpResponseRedirect(reverse("user_profile"))
+        return super().render_to_response(context, **response_kwargs)
+
+
 class MapDetailMixin(SessionMixin):
     model = Map
     pk_url_kwarg = "map_id"
@@ -785,7 +805,7 @@ class PermissionsMixin:
         return permissions
 
 
-class MapView(MapDetailMixin, PermissionsMixin, DetailView):
+class MapView(DeprecatedAuthBackendMixin, MapDetailMixin, PermissionsMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["oembed_absolute_uri"] = self.request.build_absolute_uri(
@@ -942,7 +962,11 @@ class MapViewGeoJSON(MapView):
         return HttpResponse(context["map_settings"], content_type="application/json")
 
 
-class MapNew(MapDetailMixin, TemplateView):
+def map_preview_settings(request, map_id, map_inst):
+    return simple_json_response(**map_inst.preview_settings)
+
+
+class MapNew(DeprecatedAuthBackendMixin, MapDetailMixin, TemplateView):
     template_name = "umap/map_detail.html"
 
     def get_map_properties(self):
@@ -1089,9 +1113,7 @@ class SendEditLink(FormLessEditMixin, FormView):
         }
         body = _("Here is your secret edit link: %(link)s") % {"link": link}
         try:
-            send_mail(
-                subject, body, settings.DEFAULT_FROM_EMAIL, [email], fail_silently=False
-            )
+            send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [email])
         except SMTPException:
             return simple_json_response(
                 error=_("Can't send email to %(email)s" % {"email": email})
@@ -1534,19 +1556,13 @@ def logout(request):
     return HttpResponseRedirect(settings.LOGOUT_REDIRECT_URL)
 
 
-class LoginPopupEnd(TemplateView):
+class LoginPopupEnd(DeprecatedAuthBackendMixin, TemplateView):
     """
     End of a login process in popup.
     Basically close the popup.
     """
 
     template_name = "umap/login_popup_end.html"
-
-    def get(self, *args, **kwargs):
-        backend = self.request.session.get(BACKEND_SESSION_KEY)
-        if backend in settings.DEPRECATED_AUTHENTICATION_BACKENDS:
-            return HttpResponseRedirect(reverse("user_profile"))
-        return super().get(*args, **kwargs)
 
 
 class TemplateList(ListView):

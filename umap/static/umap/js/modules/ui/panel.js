@@ -30,7 +30,8 @@ export class Panel {
     return this.container.classList.contains('on')
   }
 
-  open({ content, className, highlight, actions = [] } = {}) {
+  open({ content, id, className, highlight, actions = [] } = {}) {
+    this.id = id
     let isOpen = false
     if (this.isOpen()) {
       isOpen = true
@@ -62,27 +63,20 @@ export class Panel {
       buttons.appendChild(li)
     }
     if (className) body.classList.add(className)
-    const promise = new Promise((resolve, reject) => {
-      if (isOpen) {
-        resolve(this)
-      } else {
-        this.container.classList.add('on')
-        Promise.all(
-          this.container.getAnimations?.().map((animation) => animation.finished)
-        )
-          .then(() => {
-            resolve(this)
-          })
-          .catch(() => {
-            // Panel has been removed, so the DOM has changed, so the animations
-            // were cancelled, we want the new panel callback to be called anyway.
-            resolve(this)
-          })
-      }
-    })
+    if (!isOpen) this.container.classList.add('on')
+    // Closing or reopening the panel meanwhile cancels the animations.
+    const settled = Promise.allSettled(
+      this.container.getAnimations?.().map((animation) => animation.finished) ?? []
+    )
     close.addEventListener('click', () => this.close())
     resize.addEventListener('click', () => this.resize())
-    return promise
+    // Left pending when the panel has been closed or given other content meanwhile,
+    // so what follows the opening is skipped.
+    return new Promise((resolve) => {
+      settled.then(() => {
+        if (this.isOpen() && this.container.contains(content)) resolve(this)
+      })
+    })
   }
 
   resize() {
@@ -97,7 +91,8 @@ export class Panel {
     }
   }
 
-  close() {
+  close(id) {
+    if (id && id !== this.id) return
     document.body.classList.remove(`panel-${this.className.split(' ')[0]}-on`)
     this.container.dataset.highlight = null
     this.onClose()
@@ -134,7 +129,7 @@ export class EditPanel extends Panel {
 
   onClose() {
     super.onClose()
-    this.app.editedFeature = null
+    this.app.selection.endEdit()
   }
 }
 

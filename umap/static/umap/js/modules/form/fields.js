@@ -85,7 +85,7 @@ Fields.Base = class {
     if (!this.properties.inheritable) {
       value = this.builder.getter(this)
     } else {
-      value = this.obj.getOption(key)
+      value = this.obj.getProperty(key)
     }
     if (value === undefined) return SCHEMA[key]?.default
     return value
@@ -802,10 +802,6 @@ Fields.IconUrl = class extends Fields.BlurInput {
 
   get() {
     // We never want to have parent value here
-    // TODO: check if/when we need the getOption call
-    // in the super method, maybe it's useless for all fields.
-    const path = this.field.split('.')
-    const key = path[path.length - 1]
     return this.builder.getter(this)
   }
 

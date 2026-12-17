@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: uMap\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-29 15:49+0000\n"
+"POT-Creation-Date: 2026-12-07 17:10+0000\n"
 "PO-Revision-Date: 2013-11-22 14:00+0000\n"
 "Last-Translator: Alexander Gabilondo <alexgabi@disroot.org>, 2024-2026\n"
 "Language-Team: Basque (http://app.transifex.com/openstreetmap/umap/language/eu/)\n"
@@ -66,7 +66,7 @@ msgstr "Lauzen geruzek edizio kutxan duten ordena"
 
 #: models.py:133
 msgid "This URL points to a vector style"
-msgstr ""
+msgstr "URL honek estilo bektoriala adierazten du"
 
 #: models.py:179 models.py:532
 msgid "Only editable with secret edit link"
@@ -303,8 +303,8 @@ msgstr "Arakatu %(current_user)s erabiltzailearen mapak"
 
 #: templates/auth/user_detail.html:21
 #, python-format
-msgid "%(current_user)s has no maps."
-msgstr "%(current_user)s erabiltzaileak ez du maparik."
+msgid "%(current_user)s has no public maps."
+msgstr ""
 
 #: templates/auth/user_form.html:6
 msgid "My Profile"
@@ -648,7 +648,7 @@ msgstr "%(count)s mapa"
 
 #: templates/umap/map_table.html:154
 msgid "Are you sure you want to delete this map?"
-msgstr ""
+msgstr "Ziur mapa hau ezabatu nahi duzula?"
 
 #: templates/umap/navigation.html:11 templates/umap/user_dashboard.html:6
 msgid "My Dashboard"

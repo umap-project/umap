@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: uMap\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-29 15:49+0000\n"
+"POT-Creation-Date: 2026-12-07 17:10+0000\n"
 "PO-Revision-Date: 2013-11-22 14:00+0000\n"
 "Last-Translator: Luke Eros, 2026\n"
 "Language-Team: Hebrew (http://app.transifex.com/openstreetmap/umap/language/he/)\n"
@@ -302,8 +302,8 @@ msgstr "עיון במפות של %(current_user)s"
 
 #: templates/auth/user_detail.html:21
 #, python-format
-msgid "%(current_user)s has no maps."
-msgstr "למשתמש %(current_user)s אין מפות."
+msgid "%(current_user)s has no public maps."
+msgstr ""
 
 #: templates/auth/user_form.html:6
 msgid "My Profile"

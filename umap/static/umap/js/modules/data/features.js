@@ -11,13 +11,62 @@ import * as TextUtils from '../textutils.js'
 import * as Utils from '../utils.js'
 
 class Feature {
+  static staticOptions = {}
+  static styleProperties = [
+    'color',
+    'opacity',
+    'stroke',
+    'weight',
+    'fill',
+    'fillColor',
+    'fillOpacity',
+    'dashArray',
+    'interactive',
+    'shape',
+    'radius',
+    'iconClass',
+    'iconUrl',
+    'iconOpacity',
+    'iconSize',
+  ]
+  static textPlacement = 'point'
+
+  static textStroke() {
+    return '#fff'
+  }
+
+  // The source is a feature, or a datalayer for a feature yet to be drawn.
+  static getStyle(source) {
+    const style = {}
+    for (const key of this.styleProperties) {
+      style[key] = this.staticOptions[key] ?? source.getDynamicProperty(key)
+    }
+    const text = source.getDynamicProperty('textPath')
+    if (text) {
+      const color =
+        source.getDynamicProperty('textPathColor') || source.getDynamicProperty('color')
+      style.textPath = {
+        text,
+        repeat: source.getProperty('textPathRepeat'),
+        offset: source.getProperty('textPathOffset') || undefined,
+        align: source.getProperty('textPathPosition'),
+        placement: source.getProperty('textPathPlacement') || this.textPlacement,
+        fill: color,
+        stroke: this.textStroke(color),
+        opacity: source.getDynamicProperty('opacity'),
+        rotate: source.getProperty('textPathRotate'),
+        fontSize: source.getProperty('textPathSize'),
+      }
+    }
+    return style
+  }
+
   constructor(app, datalayer, geojson = {}, id = null) {
     this.app = app
 
     // DataLayer the feature belongs to
     this.datalayer = datalayer
     this.properties = { _umap_options: {}, ...(geojson.properties || {}) }
-    this.staticOptions = {}
 
     if (geojson.coordinates) {
       geojson = { geometry: geojson }
@@ -103,7 +152,7 @@ class Feature {
   }
 
   getClassName() {
-    return this.staticOptions.className
+    return this.constructor.staticOptions.className
   }
 
   getUniqueClassName() {
@@ -111,11 +160,11 @@ class Feature {
   }
 
   getMainColor() {
-    return this.staticOptions.mainColor
+    return this.constructor.staticOptions.mainColor
   }
 
   getPreviewColor() {
-    return this.getDynamicOption(this.getMainColor())
+    return this.getDynamicProperty(this.getMainColor())
   }
 
   getJournalMetadata() {
@@ -127,6 +176,10 @@ class Feature {
         featureType: this.getClassName(),
       },
     }
+  }
+
+  getHoverEditMessage() {
+    return this.app.help.displayLabel('EDIT_FEATURE')
   }
 
   onCommit(geometry) {
@@ -170,7 +223,8 @@ class Feature {
 
   async buildCard() {
     const container = document.createElement('div')
-    const name = this.getOption('popupTemplate')
+    container.classList.add('feature-card')
+    const name = this.getProperty('popupTemplate')
     const { default: loadTemplate } = await import('../template.js')
     const content = await loadTemplate(name, this, container)
     const elements = container.querySelectorAll('img,iframe')
@@ -184,8 +238,8 @@ class Feature {
   }
 
   view({ center } = {}) {
-    const outlink = this.getOption('outlink')
-    const target = this.getOption('outlinkTarget')
+    const outlink = this.getProperty('outlink')
+    const target = this.getProperty('outlinkTarget')
     if (outlink) {
       switch (target) {
         case 'self':
@@ -199,13 +253,15 @@ class Feature {
       }
       return
     }
-    // TODO deal with an event instead?
-    if (this.app.slideshow) {
-      this.app.slideshow.current = this
-    }
-    this.app.currentFeature = this
+    this.app.selection.select(this)
+    this.openPopup({ center })
+  }
+
+  openPopup({ center } = {}) {
+    if (this.app.measuring) return
     this.buildCard().then((element) => {
-      const popupShape = this.getOption('popupShape')
+      this.app.shownFeature = this
+      const popupShape = this.getProperty('popupShape')
       if (popupShape === 'Panel') {
         this.app.fire('panel:show', { id: this.id, content: element })
       } else {
@@ -213,7 +269,7 @@ class Feature {
           id: this.id,
           sourceId: this.datalayer.id,
           content: element,
-          center: center || this.center,
+          center,
           mode: popupShape === 'Large' ? 'large' : 'normal',
         })
       }
@@ -229,9 +285,7 @@ class Feature {
         el.textContent = this.getDisplayName()
         el.title = this.getDisplayName()
       })
-      if (this.app.currentFeature === this) {
-        this.view()
-      }
+      if (this.app.shownFeature === this) this.openPopup()
     }
     const impactPreview = fields.some((field) => {
       return field.startsWith('properties._umap_options')
@@ -246,9 +300,7 @@ class Feature {
 
   edit(event) {
     if (!this.app.editEnabled || this.isReadOnly()) return
-    if (this.app.editedFeature === this && !event?.force) return
-    // If this feature is active (popup open), let's close it.
-    this.deactivate()
+    if (this.app.selection.isEdited(this) && !event?.force) return
     const container = DOMUtils.loadTemplate(`
       <div class="umap-feature-container">
         <h3><i class="icon icon-16 icon-${this.getClassName()}"></i> ${translate('Feature properties')}</h3>
@@ -299,9 +351,9 @@ class Feature {
       this.appendEditFieldsets(container)
       this.addAdvancedActions(container)
     })
+    // Opening the panel ends any previous edit, so it has to come first.
     const onPanelLoaded = this.app.editPanel.open({ content: container })
-    this.app.editedFeature = this
-    this.app.fire('feature:edit', { id: this.id, sourceId: this.datalayer.id })
+    this.app.selection.edit(this)
     return Promise.all([onFormCreated, onPanelLoaded]).then(([form, panel]) => {
       form.querySelector('input')?.focus()
       return panel
@@ -320,15 +372,11 @@ class Feature {
   }
 
   toggleEditing() {
-    if (this.app.editedFeature === this) {
+    if (this.app.selection.isEdited(this)) {
       this.app.editPanel.close()
     } else {
       this.edit()
     }
-  }
-
-  endEdit() {
-    this.app.fire('feature:endedit', { id: this.id })
   }
 
   getAdvancedEditActions(container) {
@@ -389,7 +437,7 @@ class Feature {
 
   getDisplayName() {
     const keys = U.LABEL_KEYS.slice() // Copy.
-    const labelKey = this.getOption('labelKey')
+    const labelKey = this.getProperty('labelKey')
     // Variables mode.
     if (labelKey) {
       if (Utils.hasVar(labelKey)) {
@@ -415,7 +463,7 @@ class Feature {
   }
 
   del(sync) {
-    this.endEdit()
+    this.app.selection.unselect(this)
     if (this.datalayer) {
       this.datalayer.removeFeature(this, sync)
     }
@@ -466,28 +514,27 @@ class Feature {
     datalayer.redraw()
   }
 
-  getOption(option, fallback) {
+  getProperty(key, fallback) {
     let value = fallback
-    if (typeof this.staticOptions[option] !== 'undefined') {
-      value = this.staticOptions[option]
-    } else if (Schema.isValidValue(this.properties._umap_options[option], option)) {
-      value = this.properties._umap_options[option]
+    const { staticOptions } = this.constructor
+    if (typeof staticOptions[key] !== 'undefined') {
+      value = staticOptions[key]
+    } else if (Schema.isValidValue(this.properties._umap_options[key], key)) {
+      value = this.properties._umap_options[key]
     } else if (this.datalayer) {
-      value = this.datalayer.getProperty(option, this)
+      value = this.datalayer.getProperty(key, this)
     } else {
-      value = this.app.getProperty(option)
+      value = this.app.getProperty(key)
     }
     return value
   }
 
-  getDynamicOption(key, fallback) {
-    let value = this.getOption(key, fallback)
-    // There is a variable inside.
-    if (Utils.hasVar(value)) {
-      value = Utils.greedyTemplate(value, this.properties, true)
-      if (Utils.hasVar(value)) value = Schema.SCHEMA[key]?.default
-    }
-    return value
+  getDynamicProperty(key, fallback) {
+    return Schema.resolveVariables(
+      this.getProperty(key, fallback),
+      key,
+      this.properties
+    )
   }
 
   zoomTo({ easing, latlng, callback } = {}) {
@@ -500,7 +547,7 @@ class Feature {
   }
 
   getBestZoom() {
-    return this.getOption('zoomTo')
+    return this.getProperty('zoomTo')
   }
 
   getNext() {
@@ -549,56 +596,14 @@ class Feature {
     return geojson
   }
 
-  getStyleProperties() {
-    return [
-      'color',
-      'opacity',
-      'stroke',
-      'weight',
-      'fill',
-      'fillColor',
-      'fillOpacity',
-      'dashArray',
-      'interactive',
-      'shape',
-      'radius',
-      'iconClass',
-      'iconUrl',
-      'iconOpacity',
-      'iconSize',
-    ]
-  }
-
-  getRenderProperties() {
-    const style = {}
-    for (const option of this.getStyleProperties()) {
-      style[option] = this.getDynamicOption(option)
-    }
-    const defaultPlacement = this instanceof LineString ? 'line' : 'point'
-    const text = this.getDynamicOption('textPath')
-    if (text) {
-      const color = this.getOption('textPathColor') || this.getDynamicOption('color')
-      const textPath = {
-        text,
-        repeat: this.getOption('textPathRepeat'),
-        offset: this.getOption('textPathOffset') || undefined,
-        align: this.getOption('textPathPosition'),
-        placement: this.getOption('textPathPlacement') || defaultPlacement,
-        fill: color,
-        stroke: this instanceof Path ? DOMUtils.blackOrWhite(color) : '#fff',
-        opacity: this.getDynamicOption('opacity'),
-        rotate: this.getOption('textPathRotate'),
-        fontSize: this.getOption('textPathSize'),
-      }
-      style.textPath = textPath
-    }
-    return style
-  }
-
   toRenderer() {
     const geojson = this.toGeoJSON()
     geojson.id = this.id
-    geojson.style = this.getRenderProperties()
+    geojson.style = {
+      ...this.constructor.getStyle(this),
+      label: this.getLabel(),
+      rank: this.getRank(),
+    }
     geojson.highlight = {
       opacity: 1,
       fillOpacity: Math.sqrt(geojson.style.fillOpacity ?? 1),
@@ -607,34 +612,23 @@ class Feature {
       scale: 1.2,
     }
     geojson.readonly = this.isReadOnly()
-    geojson.label = this.getLabel()
     // Per-feature values a Type computes as feature attributes (vs style), e.g. the heat weight.
     const attributes = this.datalayer.computed?.attributes?.[this.id]
     if (attributes) geojson.properties = { ...geojson.properties, ...attributes }
-    geojson.zIndex = this.getRank()
-    const route = geojson.properties._umap_options?.route
-    if (route) {
-      geojson.route = route
-      geojson.route.geometry = geojson.geometry
-      geojson.geometry = {
-        type: 'MultiPoint',
-        coordinates: route.coordinates,
-      }
-    }
     // Renderer should not access those property directly.
     delete geojson.properties._umap_options
     return geojson
   }
 
   getLabel() {
-    let show = this.getOption('showLabel')
+    let show = this.getProperty('showLabel')
     // Retrocompat
-    if (this.getOption('labelHover') && show) show = null
+    if (this.getProperty('labelHover') && show) show = null
     return {
       text: this.getDisplayName(),
       show,
-      direction: this.getOption('labelDirection'),
-      interactive: this.getOption('labelInteractive'),
+      direction: this.getProperty('labelDirection'),
+      interactive: this.getProperty('labelInteractive'),
     }
   }
 
@@ -713,11 +707,11 @@ class Feature {
     })
   }
 
-  onContextMenu({ lat, lng, pixel }) {
-    const items = this.getContextMenu({ lat, lng }).concat(
-      this.app.getSharedContextMenu({ lat, lng })
+  onContextMenu(event) {
+    const items = this.getContextMenu(event).concat(
+      this.app.getSharedContextMenu(event)
     )
-    this.app.contextmenu.openAt(pixel, items)
+    this.app.contextmenu.openAt(event.pixel, items)
   }
 
   getContextMenu(event) {
@@ -754,7 +748,7 @@ class Feature {
   getDrawingTools(event) {
     return [
       {
-        title: translate('Toggle edit mode (⇧+Click)'),
+        title: this.app.help.displayLabel('TOGGLE_FEATURE_EDIT', false),
         action: () => this.toggleEditing(),
         icon: 'icon-edit',
       },
@@ -776,7 +770,7 @@ class Feature {
         action: () => this.clone(),
       },
       {
-        title: translate('Delete this feature'),
+        title: this.app.help.displayLabel('DELETE_FEATURE', false),
         icon: 'icon-delete',
         action: () => this.del(),
       }
@@ -784,8 +778,10 @@ class Feature {
     return items
   }
 
-  deactivate() {
-    this.app.fire('popup:close')
+  closePopup() {
+    if (this.getProperty('popupShape') === 'Panel') {
+      this.app.fire('panel:close', { id: this.id })
+    } else this.app.fire('popup:close')
   }
 
   makePreview(element) {
@@ -821,12 +817,9 @@ class Feature {
 }
 
 export class Point extends Feature {
-  constructor(app, datalayer, geojson, id) {
-    super(app, datalayer, geojson, id)
-    this.staticOptions = {
-      mainColor: 'color',
-      className: 'marker',
-    }
+  static staticOptions = {
+    mainColor: 'color',
+    className: 'marker',
   }
 
   get center() {
@@ -838,7 +831,7 @@ export class Point extends Feature {
   }
 
   get iconUrl() {
-    return this.getOption('iconUrl')
+    return this.getProperty('iconUrl')
   }
 
   getShapeOptions() {
@@ -879,6 +872,10 @@ export class Point extends Feature {
 }
 
 class Path extends Feature {
+  static textStroke(color) {
+    return DOMUtils.blackOrWhite(color)
+  }
+
   hasGeom() {
     return !this.isEmpty()
   }
@@ -897,8 +894,15 @@ class Path extends Feature {
 
   getBestZoom() {
     return (
-      this.getOption('zoomTo') || this.app.mapProxy.getBoundsZoom(this.bounds, true)
+      this.getProperty('zoomTo') || this.app.mapProxy.getBoundsZoom(this.bounds, true)
     )
+  }
+
+  getHoverEditMessage() {
+    if (this.app.selection.isEdited(this)) {
+      return this.app.help.displayLabel('ADD_VERTEX')
+    }
+    return super.getHoverEditMessage()
   }
 
   async _removeShapeAt(coordinate) {
@@ -960,7 +964,7 @@ class Path extends Feature {
     this.journal.commitBatch()
   }
 
-  zoomTo({ easing, callback }) {
+  zoomTo({ easing, callback } = {}) {
     // Use bounds instead of centroid for paths.
     const zoom = this.getBestZoom()
     this.app.fire('map:view:fit', {
@@ -997,20 +1001,18 @@ class Path extends Feature {
         }
       )
     }
-    if (this.app.mapProxy.hasSelection()) {
-      const others = this.app.mapProxy.selection.filter((feature) => feature !== this)
-      const combinable =
-        others.length &&
-        others.every(
-          (feature) => this.isSameClass(feature) && feature.datalayer === this.datalayer
-        )
-      if (combinable) {
-        items.push({
-          title: translate('Combine features'),
-          icon: 'icon-transfer-shape',
-          action: () => this.combine(others),
-        })
-      }
+    const target = this.app.selection.current
+    if (
+      target &&
+      target !== this &&
+      this.isSameClass(target) &&
+      target.datalayer === this.datalayer
+    ) {
+      items.push({
+        title: translate('Combine features'),
+        icon: 'icon-transfer-shape',
+        action: () => target.combine([this]),
+      })
     }
     return items
   }
@@ -1024,15 +1026,13 @@ class Path extends Feature {
 }
 
 export class LineString extends Path {
-  constructor(app, datalayer, geojson, id) {
-    super(app, datalayer, geojson, id)
-    this.staticOptions = {
-      stroke: true,
-      fill: false,
-      mainColor: 'color',
-      className: 'polyline',
-    }
+  static staticOptions = {
+    stroke: true,
+    fill: false,
+    mainColor: 'color',
+    className: 'polyline',
   }
+  static textPlacement = 'line'
 
   get measure() {
     return TextUtils.readableDistance(
@@ -1046,6 +1046,20 @@ export class LineString extends Path {
 
   isSameClass(other) {
     return other instanceof LineString
+  }
+
+  // A route is rendered and edited through its waypoints.
+  toRenderer() {
+    const geojson = super.toRenderer()
+    if (this.isRoute()) {
+      const route = this.properties._umap_options.route
+      geojson.route = { ...route, geometry: geojson.geometry }
+      geojson.geometry = {
+        type: 'MultiPoint',
+        coordinates: route.coordinates,
+      }
+    }
+    return geojson
   }
 
   getContextMenu(event) {
@@ -1194,21 +1208,37 @@ export class LineString extends Path {
     return !GeoUtils.isFlat(this.coordinates) && this.coordinates.length > 1
   }
 
+  lineEndAt(vertex) {
+    let lines = this.isMulti() ? this.coordinates : [this.coordinates]
+    // A route is edited through its waypoints.
+    if (this.isRoute()) lines = [this.properties._umap_options.route.coordinates]
+    for (const [index, line] of lines.entries()) {
+      if (GeoUtils.sameCoordinates(line[0], vertex)) return { index, atStart: true }
+      if (GeoUtils.sameCoordinates(line.at(-1), vertex))
+        return { index, atStart: false }
+    }
+  }
+
   getDrawingTools(event) {
     const items = super.getDrawingTools(event)
-    items.push({
-      title: this.app.help.displayLabel('CONTINUE_LINE', false),
-      icon: 'icon-continue-line',
-      action: async () => {
-        const point = [event.lng, event.lat]
-        const index = this.isMulti() ? await GeoUtils.shapeAt(this.geometry, point) : 0
-        const rings = this.isMulti() ? this.coordinates : [this.coordinates]
-        const atStart =
-          GeoUtils.closestVertexIndex(rings[index], point, { ends: true }) === 0
-        this.app.mapProxy.startContinueLine(this, this.datalayer.id, index, atStart)
-      },
-    })
-    if (!this.isMulti() && this.coordinates.length > 2) {
+    const end = event.vertex && this.lineEndAt(event.vertex)
+    if (end && this.app.selection.isEdited(this)) {
+      const detail = { featureId: this.id, sourceId: this.datalayer.id, ...end }
+      if (this.isRoute()) {
+        items.push({
+          title: translate('Continue route'),
+          icon: 'icon-continue-line',
+          action: () => this.app.fire('draw:continueroute', detail),
+        })
+      } else {
+        items.push({
+          title: this.app.help.displayLabel('CONTINUE_LINE', false),
+          icon: 'icon-continue-line',
+          action: () => this.app.fire('draw:continueline', detail),
+        })
+      }
+    }
+    if (!this.isRoute() && !this.isMulti() && this.coordinates.length > 2) {
       items.push({
         title: translate('Split line'),
         icon: 'icon-split-line',
@@ -1405,13 +1435,11 @@ export class LineString extends Path {
 }
 
 export class Polygon extends Path {
-  constructor(app, datalayer, geojson, id) {
-    super(app, datalayer, geojson, id)
-    this.staticOptions = {
-      mainColor: 'fillColor',
-      className: 'polygon',
-    }
+  static staticOptions = {
+    mainColor: 'fillColor',
+    className: 'polygon',
   }
+  static styleProperties = [...super.styleProperties, 'mask']
 
   get measure() {
     return TextUtils.readableArea(GeoUtils.area(this.geometry))
@@ -1423,10 +1451,6 @@ export class Polygon extends Path {
 
   isEmpty() {
     return !this.coordinates.length || !this.coordinates[0].length
-  }
-
-  getStyleProperties() {
-    return [...super.getStyleProperties(), 'mask']
   }
 
   isSameClass(other) {
@@ -1447,9 +1471,9 @@ export class Polygon extends Path {
   getPreviewColor() {
     // If user set a fillColor, use it, otherwise default to color
     // which is usually the only one set
-    const color = this.getDynamicOption(this.staticOptions.mainColor)
+    const color = this.getDynamicProperty(this.getMainColor())
     if (color && color !== Schema.SCHEMA.color.default) return color
-    return this.getDynamicOption('color')
+    return this.getDynamicProperty('color')
   }
 
   getInteractionOptions() {
@@ -1509,35 +1533,30 @@ export class Polygon extends Path {
       action: () => this.startHole([event.lng, event.lat]),
       icon: 'icon-hole',
     })
-    if (this.app.mapProxy.hasSelection()) {
-      const selection = this.app.mapProxy.selection
-      const others = selection.filter((feature) => feature !== this)
-      const mergeable =
-        others.length &&
-        selection.every(
-          (feature) =>
-            feature instanceof Polygon && feature.datalayer === this.datalayer
-        )
-      if (mergeable) {
-        items.push({
-          title: translate('Merge selected polygons'),
-          icon: 'icon-transfer-shape',
-          action: async () => {
-            const { union } = await import('../geoutils.js')
-            const merged = await union(
-              [this, ...others].map((feature) => feature.toGeoJSON())
-            )
-            if (!merged) return
-            this.journal.startBatch()
-            this.commitGeometry(merged.geometry)
-            for (const feature of others) feature.del()
-            this.journal.commitBatch()
-          },
-        })
-      }
+    const target = this.app.selection.current
+    if (
+      target instanceof Polygon &&
+      target !== this &&
+      target.datalayer === this.datalayer
+    ) {
+      items.push({
+        title: translate('Merge selected polygons'),
+        icon: 'icon-transfer-shape',
+        action: () => target.merge([this]),
+      })
     }
 
     return items
+  }
+
+  async merge(others) {
+    const { union } = await import('../geoutils.js')
+    const merged = await union([this, ...others].map((feature) => feature.toGeoJSON()))
+    if (!merged) return
+    this.journal.startBatch()
+    this.commitGeometry(merged.geometry)
+    for (const feature of others) feature.del()
+    this.journal.commitBatch()
   }
 
   startHole(coordinate) {
@@ -1548,3 +1567,5 @@ export class Polygon extends Path {
     })
   }
 }
+
+export const FEATURE_CLASSES = { Point, LineString, Polygon }

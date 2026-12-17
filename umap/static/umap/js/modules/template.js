@@ -35,7 +35,7 @@ class PopupTemplate {
   renderTitle(feature) {}
 
   toHTML(feature, template) {
-    const target = feature.getOption('outlinkTarget')
+    const target = feature.getProperty('outlinkTarget')
     const properties = feature.extendedProperties()
     // Resolve properties inside description
     properties.description = Utils.greedyTemplate(
@@ -48,7 +48,7 @@ class PopupTemplate {
   }
 
   renderBody(feature) {
-    const template = feature.getOption('popupContentTemplate')
+    const template = feature.getProperty('popupContentTemplate')
     return Utils.loadTemplate(
       `<div class="text">${this.toHTML(feature, template)}</div>`
     )
@@ -167,7 +167,7 @@ class OSM extends PopupTemplate {
     <h3 class="popup-title" style="background-color: ${color};">
       <span data-ref="iconContainer"></span> ${this.getName(feature)}
     </h3>`)
-    const iconUrl = feature.getDynamicOption('iconUrl')
+    const iconUrl = feature.getDynamicProperty('iconUrl')
     const icon = Icon.makeElement(iconUrl, iconContainer)
     icon.classList.add('icon')
     Icon.setContrast(icon, title, iconUrl, color)

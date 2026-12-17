@@ -6,11 +6,16 @@ An official uMap docker image is [available on the docker hub](https://hub.docke
 services:
   db:
     # check https://hub.docker.com/r/postgis/postgis to see available versions
-    image: postgis/postgis:14-3.4-alpine
+    image: postgis/postgis:17-3.5-alpine
     environment:
       - POSTGRES_HOST_AUTH_METHOD=trust
     volumes:
       - umap_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+    # make sure the database is also restarted after a reboot of the host
+    restart: always
 
   app:
     # Check https://hub.docker.com/r/umap/umap/tags to find the latest version
@@ -31,7 +36,8 @@ services:
       - /home/ubuntu/umap.conf:/etc/umap/umap.conf
     restart: always
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     
 volumes:
   umap_userdata:

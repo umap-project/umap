@@ -1,4 +1,5 @@
 import { translate } from './i18n.js'
+import { greedyTemplate, hasVar } from './utils.js'
 
 /**
  * This SCHEMA defines metadata about properties.
@@ -50,6 +51,7 @@ export const SCHEMA = {
   },
   color: {
     type: String,
+    validate: isColor,
     impacts: ['data'],
     label: translate('color'),
     helpEntries: ['colorValue'],
@@ -150,6 +152,7 @@ export const SCHEMA = {
   },
   fillColor: {
     type: String,
+    validate: isColor,
     impacts: ['data'],
     label: translate('fill color'),
     helpEntries: ['fillColor'],
@@ -489,12 +492,6 @@ export const SCHEMA = {
     label: translate('Do you want to display the scale control?'),
     default: true,
   },
-  scrollWheelZoom: {
-    type: Boolean,
-    impacts: ['ui'],
-    label: translate('Allow scroll wheel zoom?'),
-    default: true,
-  },
   searchControl: {
     type: Boolean,
     impacts: ['ui'],
@@ -572,6 +569,7 @@ export const SCHEMA = {
   },
   textPathColor: {
     type: String,
+    validate: isColor,
     impacts: ['data'],
     label: translate('Text color'),
     inheritable: true,
@@ -739,12 +737,23 @@ export function isValidValue(value, field, schema) {
   const spec = (schema || SCHEMA)[field]
   const choices = spec?.choices
   const type = spec?.type
-  if (choices) {
-    return choices.map(([key, value]) => key).includes(value)
-  } else if (spec?.nullable && value === null) {
-    return true
-  } else if (typeof type === 'function') {
-    return value?.constructor === type
-  }
-  return true
+  if (choices) return choices.map(([key, value]) => key).includes(value)
+  if (spec?.nullable && value === null) return true
+  if (typeof type === 'function' && value?.constructor !== type) return false
+  return spec?.validate?.(value) ?? true
+}
+
+// A variable left unresolved, or resolved to an invalid value, gives the default
+// value of the field.
+export function resolveVariables(str, field, data) {
+  if (!hasVar(str)) return str
+  const resolved = greedyTemplate(str, data, true)
+  const spec = SCHEMA[field]
+  const valid = !hasVar(resolved) && (spec?.validate?.(resolved) ?? true)
+  return valid ? resolved : spec?.default
+}
+
+function isColor(value) {
+  // In unit tests (Node), CSS is undefined: let the value through.
+  return hasVar(value) || (globalThis.CSS?.supports('color', value) ?? true)
 }
