@@ -1,5 +1,10 @@
 import Collection from 'ol/Collection.js'
-import { altKeyOnly, altShiftKeysOnly, noModifierKeys } from 'ol/events/condition.js'
+import {
+  altKeyOnly,
+  altShiftKeysOnly,
+  noModifierKeys,
+  shiftKeyOnly,
+} from 'ol/events/condition.js'
 import MultiPoint from 'ol/geom/MultiPoint.js'
 import { defaults as defaultInteractions } from 'ol/interaction/defaults.js'
 import MouseWheelZoom from 'ol/interaction/MouseWheelZoom.js'
@@ -623,6 +628,10 @@ export class OLProxy {
       uFeature.toggleEditing()
     } else if (altShiftKeysOnly(event)) {
       uFeature.datalayer.edit()
+    } else if (shiftKeyOnly(event)) {
+      const vertex = this.editor?.vertexAtPointer()
+      const lonLat = vertex && toLonLat(vertex)
+      if (uFeature.canContinueFrom?.(lonLat)) uFeature.continueFrom(lonLat)
     } else if (noModifierKeys(event) && !this.map.editTools?.drawing()) {
       // Events carry geographic lon/lat; the proxy converts to/from its projection.
       uFeature.view({ center: toLonLat(anchor) })

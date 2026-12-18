@@ -65,7 +65,7 @@ const SHORTCUTS = {
     label: translate('Right-click to edit'),
   },
   CONTINUE_LINE: {
-    shortcut: 'Modifier+Click',
+    shortcut: 'Shift+Click',
     label: translate('Continue line'),
   },
   DELETE_FEATURE: {
