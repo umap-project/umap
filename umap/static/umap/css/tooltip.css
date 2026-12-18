@@ -38,6 +38,19 @@
     transform: translate(0, -50%);
     margin-left: var(--arrow-size);
 }
+/* Automatic placement: the anchor point is a corner of the tooltip. */
+.umap-tooltip-container.tooltip-top-left {
+    margin: calc(var(--arrow-size) / 2) 0 0 calc(var(--arrow-size) / 2);
+}
+.umap-tooltip-container.tooltip-top-right {
+    margin: calc(var(--arrow-size) / 2) 0 0 calc(var(--arrow-size) / -2);
+}
+.umap-tooltip-container.tooltip-bottom-left {
+    margin: calc(var(--arrow-size) / -2) 0 0 calc(var(--arrow-size) / 2);
+}
+.umap-tooltip-container.tooltip-bottom-right {
+    margin: calc(var(--arrow-size) / -2) 0 0 calc(var(--arrow-size) / -2);
+}
 
 .umap-tooltip-container.tooltip-top:after {
     top: 100%;
