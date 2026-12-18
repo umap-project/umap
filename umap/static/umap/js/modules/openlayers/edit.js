@@ -1,5 +1,3 @@
-import { unByKey } from 'ol/Observable.js'
-import { equals } from 'ol/coordinate.js'
 import { platformModifierKeyOnly, singleClick } from 'ol/events/condition.js'
 import LineString from 'ol/geom/LineString.js'
 import MultiLineString from 'ol/geom/MultiLineString.js'
@@ -9,6 +7,7 @@ import Draw from 'ol/interaction/Draw.js'
 import Modify from 'ol/interaction/Modify.js'
 import Snap from 'ol/interaction/Snap.js'
 import Translate from 'ol/interaction/Translate.js'
+import { unByKey } from 'ol/Observable.js'
 import CircleStyle from 'ol/style/Circle.js'
 import Fill from 'ol/style/Fill.js'
 import Stroke from 'ol/style/Stroke.js'
@@ -18,6 +17,8 @@ import DrawHole from './hole.js'
 import { measured } from './measure.js'
 import DrawRoute from './route.js'
 import { PENDING_STROKE, rgba, targetFeature } from './utils.js'
+
+const VERTEX_TOLERANCE = 10
 
 // Draw makes the pointer the last vertex of a line, and the one before the
 // closing vertex of a polygon ring.
@@ -144,13 +145,14 @@ export default class Editor {
     // A point has no vertex to edit, and is moved by Translate.
     this.modify = new Modify({
       features: edited,
+      pixelTolerance: VERTEX_TOLERANCE,
       filter: (olFeature) => olFeature.getGeometry().getType() !== 'Point',
       // Dragging a segment is left to Translate; a vertex is inserted on demand only.
       insertVertexCondition: platformModifierKeyOnly,
-      deleteCondition: (event) => {
-        if (!platformModifierKeyOnly(event) || !singleClick(event)) return false
-        return !this.continueLineAtVertex()
-      },
+      deleteCondition: (event) =>
+        platformModifierKeyOnly(event) &&
+        singleClick(event) &&
+        !this.proxy.lineContinuationAtPointer(event),
     })
     this.map.addInteraction(this.modify)
     // Modify draws its handle in its overlay only while the pointer is on a vertex.
@@ -324,24 +326,17 @@ export default class Editor {
     return handle?.getGeometry().getCoordinates()
   }
 
-  continueLineAtVertex() {
+  editedVertexAtPointer([x, y]) {
+    if (!this.modify.getActive()) return
     const handle = this.modify.getOverlay().getSource().getFeatures()[0]
-    if (!handle?.get('existing')) return false
+    if (!handle?.get('existing')) return
     const [feature, ...others] = handle.get('features')
-    if (!feature || others.length || feature.get('route')) return false
-
-    const geometry = feature.getGeometry()
-    if (geometry.getType() !== 'LineString') return false
-
-    const vertex = handle.getGeometry().getCoordinates().slice(0, 2)
-    const atStart = equals(vertex, geometry.getFirstCoordinate())
-    const atEnd = equals(vertex, geometry.getLastCoordinate())
-    // A closed line has coincident ends, so the click does not pick a direction.
-    if (atStart === atEnd) return false
-
-    // Let Modify finish dispatching the click before changing the interactions.
-    queueMicrotask(() => this.startContinueLine(feature, 0, atStart))
-    return true
+    if (!feature || others.length) return
+    const vertex = handle.getGeometry().getCoordinates()
+    const [vx, vy] = this.map.getPixelFromCoordinate(vertex)
+    // A singleclick is delayed; don't use a handle now under a different pointer.
+    if (Math.hypot(vx - x, vy - y) > VERTEX_TOLERANCE) return
+    return { feature, vertex }
   }
 
   async startContinueLine(olFeature, index, atStart) {

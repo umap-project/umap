@@ -1219,25 +1219,26 @@ export class LineString extends Path {
     }
   }
 
+  getLineContinuation({ vertex }) {
+    if (!vertex || !this.app.selection.isEdited(this)) return
+    const end = this.lineEndAt(vertex)
+    if (!end) return
+    const detail = { featureId: this.id, sourceId: this.datalayer.id, ...end }
+    const route = this.isRoute()
+    return {
+      title: route
+        ? translate('Continue route')
+        : this.app.help.displayLabel('CONTINUE_LINE', false),
+      icon: 'icon-continue-line',
+      action: () =>
+        this.app.fire(route ? 'draw:continueroute' : 'draw:continueline', detail),
+    }
+  }
+
   getDrawingTools(event) {
     const items = super.getDrawingTools(event)
-    const end = event.vertex && this.lineEndAt(event.vertex)
-    if (end && this.app.selection.isEdited(this)) {
-      const detail = { featureId: this.id, sourceId: this.datalayer.id, ...end }
-      if (this.isRoute()) {
-        items.push({
-          title: translate('Continue route'),
-          icon: 'icon-continue-line',
-          action: () => this.app.fire('draw:continueroute', detail),
-        })
-      } else {
-        items.push({
-          title: this.app.help.displayLabel('CONTINUE_LINE', false),
-          icon: 'icon-continue-line',
-          action: () => this.app.fire('draw:continueline', detail),
-        })
-      }
-    }
+    const continuation = this.getLineContinuation(event)
+    if (continuation) items.push(continuation)
     if (!this.isRoute() && !this.isMulti() && this.coordinates.length > 2) {
       items.push({
         title: translate('Split line'),

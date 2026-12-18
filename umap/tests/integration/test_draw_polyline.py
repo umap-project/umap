@@ -443,9 +443,11 @@ def test_can_continue_line_with_modifier_click(
 
     endpoint = start if at_start else end
     map.hover(position=endpoint)
+    vertex_handle = map.locator(".umap-vertex-hover")
+    expect(vertex_handle).to_have_count(1)
     map.click(position=endpoint, modifiers=[modifier])
-    # OpenLayers dispatches the single click after its double-click timeout.
-    page.wait_for_timeout(300)
+    # The vertex handle disappears when continuation switches from editing to drawing.
+    expect(vertex_handle).to_have_count(0)
     new_point = {"x": 200, "y": 200}
     map.click(position=new_point)
     map.click(position=new_point)
@@ -461,9 +463,7 @@ def test_can_continue_line_with_modifier_click(
     assert data["features"][0]["geometry"]["coordinates"] == expected
 
 
-def test_modifier_click_keeps_deleting_multiline_endpoint(
-    live_server, page, tilelayer, settings
-):
+def test_can_continue_a_multiline(live_server, page, tilelayer, settings):
     settings.UMAP_ALLOW_ANONYMOUS = True
     modifier = "Meta" if platform.system() == "Darwin" else "Control"
     page.goto(f"{live_server.url}/en/map/new/")
@@ -482,15 +482,25 @@ def test_modifier_click_keeps_deleting_multiline_endpoint(
     expect(page.locator(".panel.right form input").first).to_be_focused()
 
     map.hover(position=endpoint)
+    vertex_handle = map.locator(".umap-vertex-hover")
+    expect(vertex_handle).to_have_count(1)
     map.click(position=endpoint, modifiers=[modifier])
-    page.wait_for_timeout(300)  # OL deletes on singleclick, after 250 ms.
+    expect(vertex_handle).to_have_count(0)
+    new_point = {"x": 300, "y": 250}
+    map.click(position=new_point)
+    map.click(position=new_point)
 
     data = save_and_get_json(page)
     assert data["features"][0]["geometry"] == {
         "type": "MultiLineString",
         "coordinates": [
             [[-7.667969, 54.457332], [-9.865234, 54.457332], [-9.865234, 53.160015]],
-            [[-7.667969, 52.496228], [-7.667969, 53.160015]],
+            [
+                [-5.470703, 52.496228],
+                [-6.569336, 52.496228],
+                [-7.667969, 52.496228],
+                [-7.667969, 53.160015],
+            ],
         ],
     }
 
