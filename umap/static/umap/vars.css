@@ -67,12 +67,12 @@
     --font-size-5: clamp(1.1263rem, 0.9696rem + 0.7835vw, 1.5768rem);
 
     /* z-indexes */
+    --zindex-contextmenu: 115;
     --zindex-tooltip: 110;
     --zindex-alert: 100;
     --zindex-loader: 90;
     --zindex-autocomplete: 70;
     --zindex-dialog: 60;
-    --zindex-contextmenu: 50;
     --zindex-panels: 40;
     --zindex-controls: 30;
     --zindex-dragover: 10;
