@@ -31,8 +31,10 @@ class Feature {
   ]
   static textPlacement = 'point'
 
-  static textStroke() {
-    return '#fff'
+  static textStroke(color) {
+    return DOMUtils.contrastedColorFromColor(color)
+      ? '#fff'
+      : DOMUtils.darken(color, 0.5)
   }
 
   // The source is a feature, or a datalayer for a feature yet to be drawn.
@@ -872,10 +874,6 @@ export class Point extends Feature {
 }
 
 class Path extends Feature {
-  static textStroke(color) {
-    return DOMUtils.blackOrWhite(color)
-  }
-
   hasGeom() {
     return !this.isEmpty()
   }
