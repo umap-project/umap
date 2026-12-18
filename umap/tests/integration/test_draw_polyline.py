@@ -35,6 +35,20 @@ def test_draw_polyline(page, live_server, tilelayer, assert_screenshot):
     expect(page.locator(".umap-browser .feature.polyline")).to_have_count(1)
 
 
+def test_cursor_is_a_crosshair_while_drawing(page, live_server, tilelayer):
+    page.goto(f"{live_server.url}/en/map/new/")
+    viewport = page.locator("#map .ol-viewport")
+    expect(viewport).to_have_css("cursor", "grab")
+    page.get_by_title("Draw a polyline").click()
+    expect(viewport).to_have_css("cursor", "crosshair")
+    map = page.locator("#map")
+    map.click(position={"x": 200, "y": 200})
+    map.click(position={"x": 100, "y": 200})
+    map.click(position={"x": 100, "y": 200})
+    expect(page.locator(".umap-edit-bar .drawing-tool.on")).to_have_count(0)
+    expect(viewport).to_have_css("cursor", "grab")
+
+
 def test_can_delete_vertex(page, live_server, tilelayer, settings, assert_screenshot):
     settings.UMAP_ALLOW_ANONYMOUS = True
     modifier = "Meta" if platform.system() == "Darwin" else "Control"
