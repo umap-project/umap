@@ -106,6 +106,7 @@ export default class Editor {
   set activeDrawing(interaction) {
     this._activeDrawing = interaction
     this.doubleClickZoom?.setActive(!interaction)
+    this.map.getViewport().classList.toggle('umap-drawing', Boolean(interaction))
     if (interaction) this.pauseInteractions()
     else this.resumeInteractions()
   }

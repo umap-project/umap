@@ -64,6 +64,10 @@
     cursor: pointer;
 }
 
+.ol-viewport.umap-drawing {
+    cursor: crosshair;
+}
+
 .print-portrait,
 .print-landscape {
     left: initial !important;
