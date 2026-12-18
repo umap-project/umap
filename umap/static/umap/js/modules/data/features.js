@@ -31,10 +31,11 @@ class Feature {
   ]
   static textPlacement = 'point'
 
-  static textStroke(color) {
-    return DOMUtils.contrastedColorFromColor(color)
-      ? '#fff'
-      : DOMUtils.darken(color, 0.5)
+  static textHalo(color) {
+    if (DOMUtils.contrastedColorFromColor(color)) {
+      return { stroke: '#fff', strokeWidth: 3 }
+    }
+    return { stroke: DOMUtils.darken(color, 0.5), strokeWidth: 2 }
   }
 
   // The source is a feature, or a datalayer for a feature yet to be drawn.
@@ -54,7 +55,7 @@ class Feature {
         align: source.getProperty('textPathPosition'),
         placement: source.getProperty('textPathPlacement') || this.textPlacement,
         fill: color,
-        stroke: this.textStroke(color),
+        ...this.textHalo(color),
         opacity: source.getDynamicProperty('opacity'),
         rotate: source.getProperty('textPathRotate'),
         fontSize: source.getProperty('textPathSize'),

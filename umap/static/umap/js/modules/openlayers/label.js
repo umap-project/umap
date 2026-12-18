@@ -75,7 +75,10 @@ export function makeTextPath(options, zIndex) {
     font,
     repeat: options.repeat ? textWidth(options.text, font) + REPEAT_GAP : null,
     fill: new Fill({ color: rgba(options.fill, options.opacity) }),
-    stroke: new Stroke({ color: rgba(options.stroke, options.opacity), width: 2 }),
+    stroke: new Stroke({
+      color: rgba(options.stroke, options.opacity),
+      width: options.strokeWidth,
+    }),
     offsetY: options.offset,
     keepUpright: false,
     placement: options.placement,
