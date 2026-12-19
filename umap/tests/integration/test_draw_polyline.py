@@ -438,6 +438,87 @@ def test_can_continue_line_from_its_start(live_server, page, tilelayer, settings
     ]
 
 
+@pytest.mark.parametrize("at_start", [True, False])
+def test_can_continue_line_with_modifier_click(
+    live_server, page, tilelayer, settings, at_start
+):
+    settings.UMAP_ALLOW_ANONYMOUS = True
+    modifier = "Meta" if platform.system() == "Darwin" else "Control"
+    page.goto(f"{live_server.url}/en/map/new/")
+    page.get_by_title("Draw a polyline").click()
+    map = page.locator("#map")
+    start = {"x": 200, "y": 100}
+    end = {"x": 100, "y": 200}
+    map.click(position=start)
+    map.click(position={"x": 100, "y": 100})
+    map.click(position=end)
+    map.click(position=end)
+    expect(page.locator(".panel.right form input").first).to_be_focused()
+
+    endpoint = start if at_start else end
+    map.hover(position=endpoint)
+    vertex_handle = map.locator(".umap-vertex-hover")
+    expect(vertex_handle).to_have_count(1)
+    map.click(position=endpoint, modifiers=[modifier])
+    # The vertex handle disappears when continuation switches from editing to drawing.
+    expect(vertex_handle).to_have_count(0)
+    new_point = {"x": 200, "y": 200}
+    map.click(position=new_point)
+    map.click(position=new_point)
+
+    data = save_and_get_json(page)
+    original = [
+        [-7.667969, 54.457332],
+        [-9.865234, 54.457332],
+        [-9.865234, 53.160015],
+    ]
+    added = [-7.667969, 53.160015]
+    expected = [added, *original] if at_start else [*original, added]
+    assert data["features"][0]["geometry"]["coordinates"] == expected
+
+
+def test_can_continue_a_multiline(live_server, page, tilelayer, settings):
+    settings.UMAP_ALLOW_ANONYMOUS = True
+    modifier = "Meta" if platform.system() == "Darwin" else "Control"
+    page.goto(f"{live_server.url}/en/map/new/")
+    page.get_by_title("Draw a polyline").click()
+    map = page.locator("#map")
+    map.click(position={"x": 200, "y": 100})
+    map.click(position={"x": 100, "y": 100})
+    map.click(position={"x": 100, "y": 200})
+    map.click(position={"x": 100, "y": 200})
+    page.get_by_title("Add a line to the current multi").click()
+    endpoint = {"x": 250, "y": 250}
+    map.click(position=endpoint)
+    map.click(position={"x": 200, "y": 250})
+    map.click(position={"x": 200, "y": 200})
+    map.click(position={"x": 200, "y": 200})
+    expect(page.locator(".panel.right form input").first).to_be_focused()
+
+    map.hover(position=endpoint)
+    vertex_handle = map.locator(".umap-vertex-hover")
+    expect(vertex_handle).to_have_count(1)
+    map.click(position=endpoint, modifiers=[modifier])
+    expect(vertex_handle).to_have_count(0)
+    new_point = {"x": 300, "y": 250}
+    map.click(position=new_point)
+    map.click(position=new_point)
+
+    data = save_and_get_json(page)
+    assert data["features"][0]["geometry"] == {
+        "type": "MultiLineString",
+        "coordinates": [
+            [[-7.667969, 54.457332], [-9.865234, 54.457332], [-9.865234, 53.160015]],
+            [
+                [-5.470703, 52.496228],
+                [-6.569336, 52.496228],
+                [-7.667969, 52.496228],
+                [-7.667969, 53.160015],
+            ],
+        ],
+    }
+
+
 def test_can_merge_lines(live_server, page, tilelayer, settings):
     settings.UMAP_ALLOW_ANONYMOUS = True
     page.goto(f"{live_server.url}/en/map/new/")

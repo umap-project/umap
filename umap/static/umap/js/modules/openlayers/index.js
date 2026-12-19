@@ -1,5 +1,10 @@
 import Collection from 'ol/Collection.js'
-import { altKeyOnly, altShiftKeysOnly, noModifierKeys } from 'ol/events/condition.js'
+import {
+  altKeyOnly,
+  altShiftKeysOnly,
+  noModifierKeys,
+  platformModifierKeyOnly,
+} from 'ol/events/condition.js'
 import MultiPoint from 'ol/geom/MultiPoint.js'
 import { defaults as defaultInteractions } from 'ol/interaction/defaults.js'
 import MouseWheelZoom from 'ol/interaction/MouseWheelZoom.js'
@@ -124,6 +129,14 @@ export class OLProxy {
 
   proxyIncomingEvents() {
     this.map.on('click', (event) => this.onClick(event))
+    this.map.on('singleclick', (event) => {
+      if (!platformModifierKeyOnly(event) || this.editor?.activeDrawing) return
+      const continuation = this.lineContinuationAtPointer(event)
+      if (!continuation) return
+      continuation.action()
+      // Do not pass the click that started continuation to the new draw interaction.
+      return false
+    })
     this.map.on('contextmenu', (event) => this.onContextMenu(event))
     this.map.on('loadstart', (event) => {
       this.app.loader.start('map-loading')
@@ -587,7 +600,17 @@ export class OLProxy {
     // (fromZoom/toZoom) is not wired on the OL side yet.
   }
 
+  lineContinuationAtPointer({ pixel }) {
+    if (!this.app.editEnabled) return
+    const hit = this.editor?.editedVertexAtPointer(pixel)
+    if (!hit) return
+    const feature = this.getFeatureById(hit.feature.getId())
+    return feature?.getLineContinuation?.({ vertex: toLonLat(hit.vertex) })
+  }
+
   onClick(event) {
+    // An editable route waypoint can lie outside the rendered route.
+    if (platformModifierKeyOnly(event) && this.lineContinuationAtPointer(event)) return
     const olFeature = this.featureAt(event.pixel)
     if (!olFeature) {
       this.app.selection.clear()

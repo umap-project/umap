@@ -1,3 +1,4 @@
+import platform
 import re
 
 import pytest
@@ -179,7 +180,8 @@ def test_draw_route(page, live_server, tilelayer, settings, assert_screenshot):
     assert_screenshot(page, suffix="not-edited", ui=False)
 
 
-def test_continue_route(page, live_server, tilelayer, settings):
+@pytest.mark.parametrize("modifier_click", [False, True], ids=["menu", "shortcut"])
+def test_continue_route(page, live_server, tilelayer, settings, modifier_click):
     settings.OPENROUTESERVICE_APIKEY = "FOOBAR="
     waypoints = []
 
@@ -196,8 +198,18 @@ def test_continue_route(page, live_server, tilelayer, settings):
     with page.expect_response(re.compile(".*/directions/cycling-regular/.*")):
         page.locator("#map").click(position={"x": 200, "y": 200})
     page.locator("#map").click(position={"x": 200, "y": 200})
-    page.locator("#map").click(position={"x": 200, "y": 200}, button="right")
-    page.get_by_role("button", name="Continue route").click()
+    endpoint = {"x": 200, "y": 200}
+    if modifier_click:
+        modifier = "Meta" if platform.system() == "Darwin" else "Control"
+        map = page.locator("#map")
+        map.hover(position=endpoint)
+        vertex_handle = map.locator(".umap-vertex-hover")
+        expect(vertex_handle).to_have_count(1)
+        map.click(position=endpoint, modifiers=[modifier])
+        expect(vertex_handle).to_have_count(0)
+    else:
+        page.locator("#map").click(position=endpoint, button="right")
+        page.get_by_role("button", name="Continue route").click()
     with page.expect_response(re.compile(".*/directions/cycling-regular/.*")):
         page.locator("#map").click(position={"x": 300, "y": 150})
     page.locator("#map").click(position={"x": 300, "y": 150})

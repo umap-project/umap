@@ -18,6 +18,8 @@ import { measured } from './measure.js'
 import DrawRoute from './route.js'
 import { PENDING_STROKE, rgba, targetFeature } from './utils.js'
 
+const VERTEX_TOLERANCE = 10
+
 // Draw makes the pointer the last vertex of a line, and the one before the
 // closing vertex of a polygon ring.
 function splitAtPointer(geometry) {
@@ -144,10 +146,14 @@ export default class Editor {
     // A point has no vertex to edit, and is moved by Translate.
     this.modify = new Modify({
       features: edited,
+      pixelTolerance: VERTEX_TOLERANCE,
       filter: (olFeature) => olFeature.getGeometry().getType() !== 'Point',
       // Dragging a segment is left to Translate; a vertex is inserted on demand only.
       insertVertexCondition: platformModifierKeyOnly,
-      deleteCondition: (event) => platformModifierKeyOnly(event) && singleClick(event),
+      deleteCondition: (event) =>
+        platformModifierKeyOnly(event) &&
+        singleClick(event) &&
+        !this.proxy.lineContinuationAtPointer(event),
     })
     this.map.addInteraction(this.modify)
     // Modify draws its handle in its overlay only while the pointer is on a vertex.
@@ -319,6 +325,19 @@ export default class Editor {
   vertexAtPointer() {
     const handle = this.modify.getOverlay().getSource().getFeatures()[0]
     return handle?.getGeometry().getCoordinates()
+  }
+
+  editedVertexAtPointer([x, y]) {
+    if (!this.modify.getActive()) return
+    const handle = this.modify.getOverlay().getSource().getFeatures()[0]
+    if (!handle?.get('existing')) return
+    const [feature, ...others] = handle.get('features')
+    if (!feature || others.length) return
+    const vertex = handle.getGeometry().getCoordinates()
+    const [vx, vy] = this.map.getPixelFromCoordinate(vertex)
+    // A singleclick is delayed; don't use a handle now under a different pointer.
+    if (Math.hypot(vx - x, vy - y) > VERTEX_TOLERANCE) return
+    return { feature, vertex }
   }
 
   async startContinueLine(olFeature, index, atStart) {
