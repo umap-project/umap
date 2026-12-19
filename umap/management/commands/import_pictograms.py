@@ -18,7 +18,7 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--extensions",
-            help="Optional list of extensins to process",
+            help="Optional list of extensions to process",
             nargs="+",
             default=[".svg"],
         )

@@ -60,7 +60,7 @@ Import pictograms from a folder.
 ### Options
 
 * `--attribution ATTRIBUTION`: attribution of the imported pictograms
-* `--extensions EXTENSIONS [EXTENSIONS ...]`: optional list of extensins to process
+* `--extensions EXTENSIONS [EXTENSIONS ...]`: optional list of extensions to process
 * `--exclude EXCLUDE [EXCLUDE ...]`: optional list of files or dirs to exclude
 * `--force`: update picto if it already exists
 
