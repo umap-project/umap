@@ -123,8 +123,8 @@ export default class Browser {
     this.app.layers.tree.browsable().map((datalayer) => {
       datalayer.redraw()
       this.updateFeaturesList(datalayer)
-      if (this.app.fullPanel?.isOpen()) datalayer.tableEdit()
     })
+    this.app.fullPanel?.tableEditor?.refresh()
     this.toggleBadge()
   }
 
