@@ -113,7 +113,7 @@ pytest umap/tests/integration
 ```
 
 The tests are using [Playwright](https://playwright.dev), which spawns a headless browser and runs the tests on it.
-If the tests are failing, it might be useful to step trough the tests in the browser. This will let you go step by step with a debugger, so you can see what is happening on a real browser.
+If the tests are failing, it might be useful to step through the tests in the browser. This will let you go step by step with a debugger, so you can see what is happening on a real browser.
 
 ```bash
 PWDEBUG=1 pytest --headed -n1 -k specific-test-name
