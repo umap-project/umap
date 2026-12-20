@@ -203,3 +203,32 @@ def test_continue_route(page, live_server, tilelayer, settings):
     page.locator("#map").click(position={"x": 300, "y": 150})
     assert len(waypoints[-1]) == 3
     assert waypoints[-1][:2] == waypoints[0]
+
+
+def test_continue_route_with_shift_click(page, live_server, tilelayer, settings):
+    settings.OPENROUTESERVICE_APIKEY = "FOOBAR="
+    waypoints = []
+
+    def handle_cycling(route):
+        waypoints.append(route.request.post_data_json["coordinates"])
+        route.fulfill(json=CYCLING_RESPONSE)
+
+    page.route(CYCLING_URL, handle_cycling)
+    page.goto(f"{live_server.url}/en/map/new/#14/47.7591/2.4134")
+    page.get_by_role("button", name="Draw along routes").click()
+    page.locator('select[name="profile"]').select_option("cycling-regular")
+    page.get_by_role("button", name="OK").click()
+    map = page.locator("#map")
+    map.click(position={"x": 100, "y": 100})
+    with page.expect_response(re.compile(".*/directions/cycling-regular/.*")):
+        map.click(position={"x": 200, "y": 200})
+    map.click(position={"x": 200, "y": 200})
+    viewport = page.locator("#map .ol-viewport")
+    expect(viewport).not_to_have_css("cursor", "crosshair")
+    map.click(position={"x": 200, "y": 200}, modifiers=["Shift"])
+    expect(viewport).to_have_css("cursor", "crosshair")
+    with page.expect_response(re.compile(".*/directions/cycling-regular/.*")):
+        map.click(position={"x": 300, "y": 150})
+    map.click(position={"x": 300, "y": 150})
+    assert len(waypoints[-1]) == 3
+    assert waypoints[-1][:2] == waypoints[0]

@@ -438,6 +438,29 @@ def test_can_continue_line_from_its_start(live_server, page, tilelayer, settings
     ]
 
 
+def test_can_continue_line_with_shift_click(live_server, page, tilelayer, settings):
+    settings.UMAP_ALLOW_ANONYMOUS = True
+    page.goto(f"{live_server.url}/en/map/new/")
+    page.get_by_title("Draw a polyline").click()
+    map = page.locator("#map")
+    map.click(position={"x": 200, "y": 100})
+    map.click(position={"x": 100, "y": 100})
+    map.click(position={"x": 100, "y": 200})
+    map.click(position={"x": 100, "y": 200})
+    expect(page.locator(".panel.right form input").first).to_be_focused()
+    map.click(position={"x": 200, "y": 100}, modifiers=["Shift"])
+    expect(page.locator("#map .ol-viewport")).to_have_css("cursor", "crosshair")
+    map.click(position={"x": 200, "y": 200})
+    map.click(position={"x": 200, "y": 200})
+    data = save_and_get_json(page)
+    assert data["features"][0]["geometry"]["coordinates"] == [
+        [-7.667969, 53.160015],
+        [-7.667969, 54.457332],
+        [-9.865234, 54.457332],
+        [-9.865234, 53.160015],
+    ]
+
+
 def test_can_merge_lines(live_server, page, tilelayer, settings):
     settings.UMAP_ALLOW_ANONYMOUS = True
     page.goto(f"{live_server.url}/en/map/new/")

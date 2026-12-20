@@ -1219,24 +1219,31 @@ export class LineString extends Path {
     }
   }
 
+  canContinueFrom(vertex) {
+    return Boolean(
+      vertex && this.lineEndAt(vertex) && this.app.selection.isEdited(this)
+    )
+  }
+
+  continueFrom(vertex) {
+    const detail = {
+      featureId: this.id,
+      sourceId: this.datalayer.id,
+      ...this.lineEndAt(vertex),
+    }
+    this.app.fire(this.isRoute() ? 'draw:continueroute' : 'draw:continueline', detail)
+  }
+
   getDrawingTools(event) {
     const items = super.getDrawingTools(event)
-    const end = event.vertex && this.lineEndAt(event.vertex)
-    if (end && this.app.selection.isEdited(this)) {
-      const detail = { featureId: this.id, sourceId: this.datalayer.id, ...end }
-      if (this.isRoute()) {
-        items.push({
-          title: translate('Continue route'),
-          icon: 'icon-continue-line',
-          action: () => this.app.fire('draw:continueroute', detail),
-        })
-      } else {
-        items.push({
-          title: this.app.help.displayLabel('CONTINUE_LINE', false),
-          icon: 'icon-continue-line',
-          action: () => this.app.fire('draw:continueline', detail),
-        })
-      }
+    if (this.canContinueFrom(event.vertex)) {
+      items.push({
+        title: this.isRoute()
+          ? translate('Continue route')
+          : this.app.help.displayLabel('CONTINUE_LINE', false),
+        icon: 'icon-continue-line',
+        action: () => this.continueFrom(event.vertex),
+      })
     }
     if (!this.isRoute() && !this.isMulti() && this.coordinates.length > 2) {
       items.push({
