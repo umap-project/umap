@@ -155,7 +155,14 @@ export default class Editor {
     const viewport = this.map.getViewport()
     handles.on('addfeature', () => viewport.classList.add('umap-vertex-hover'))
     handles.on('removefeature', () => viewport.classList.remove('umap-vertex-hover'))
-    this.modify.on('modifystart', () => this.proxy.hideOverlays())
+    this.modify.on('modifystart', (event) => {
+      this.proxy.hideOverlays()
+      // Snap keeps the pre-drag geometry indexed until pointer up, so a dragged
+      // vertex would snap to its own former position; Snap reindexes on change.
+      for (const olFeature of event.features.getArray()) {
+        for (const snap of this.watched.values()) snap.removeFeature(olFeature, false)
+      }
+    })
     this.modify.on('modifyend', (event) => {
       for (const olFeature of event.features.getArray()) this.onModified(olFeature)
     })
