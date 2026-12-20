@@ -62,6 +62,11 @@ export const contrastedColorFromColor = (bgcolor) => {
   return CACHE_CONTRAST[bgcolor]
 }
 
+export const darken = (color, factor) => {
+  const [r, g, b] = colorToRGB(color).map((c) => Math.round(c * factor))
+  return `rgb(${r}, ${g}, ${b})`
+}
+
 export const blackOrWhite = (bgcolor) =>
   contrastedColorFromColor(bgcolor) ? '#ffffff' : '#000000'
 
