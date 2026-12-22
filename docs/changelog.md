@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.0.0-beta-6 - 2026-12-22
+
+* use crosshair cursor while drawing (like in Leaflet version) by @yohanboniface in #3639
+* do not draw tooltip above contextmenu by @yohanboniface in #3638
+* replace ctrl-click by shift-click to continue a line by @yohanboniface in #3641
+* use a thiner and less contrasted halo for text paths by @yohanboniface in #3640
+* prevent a line vertex to snap to itself by @yohanboniface in #3644
+* fix three typos by @israrali-dev in #3642
+
+## New Contributors
+* @israrali-dev made their first contribution in #3642
+
 ## 4.0.0-beta-5 / 3.8.2 - 2026-12-17
 
 Security releases:
