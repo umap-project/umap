@@ -47,7 +47,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "Django==6.1.4",
-  "django-debug-toolbar==7.0.0",
+  "django-debug-toolbar==9.0.0",
   "hatch==1.18.2",
   "ruff==0.17.8",
   "djlint==1.44.2",
