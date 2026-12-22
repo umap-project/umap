@@ -1,5 +1,5 @@
 [main]
-host = https://www.transifex.com
+host = https://app.transifex.com
 
 [o:openstreetmap:p:umap:r:backend]
 file_filter = umap/locale/<lang>/LC_MESSAGES/django.po
