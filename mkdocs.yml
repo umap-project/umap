@@ -29,6 +29,7 @@ nav:
       - Yunohost: deploy/yunohost.md
       - Cloudron: deploy/cloudron.md
       - Helm: deploy/helm.md
+      - Weeny Cloud: deploy/weeny-cloud.md
   - Maintenance:
       - Management commands: maintenance/management_commands.md
   - Changelog: changelog.md
