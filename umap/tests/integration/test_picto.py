@@ -239,6 +239,36 @@ def test_icon_opacity_applies_to_symbol(
     assert_screenshot(page, suffix=suffix, clip=ICON_CLIP)
 
 
+@pytest.mark.parametrize(
+    "icon_class,color",
+    [("LargeCircle", "DarkBlue"), ("Default", "Yellow"), ("Default", "DarkBlue")],
+)
+def test_colored_svg_on_light_and_dark_backgrounds(
+    map, live_server, page, assert_screenshot, icon_class, color
+):
+    page.route(
+        "https://foo.bar/logo.svg",
+        lambda route: route.fulfill(
+            content_type="image/svg+xml",
+            body=(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">'
+                '<rect width="24" height="24" fill="crimson"/>'
+                '<circle cx="12" cy="12" r="7" fill="gold"/></svg>'
+            ),
+        ),
+    )
+    data = deepcopy(DATALAYER_DATA)
+    data["features"][0]["properties"]["_umap_options"] = {
+        "iconUrl": "https://foo.bar/logo.svg",
+        "iconClass": icon_class,
+        "color": color,
+        "iconSize": 40,
+    }
+    DataLayerFactory(map=map, data=data)
+    page.goto(f"{live_server.url}{map.get_absolute_url()}#16/48.55297/13.68896")
+    assert_screenshot(page, clip=ICON_CLIP)
+
+
 def test_can_use_char_as_picto(openmap, live_server, page, pictos, assert_screenshot):
     DataLayerFactory(map=openmap, data=DATALAYER_DATA)
     page.goto(
