@@ -1017,6 +1017,27 @@ def test_oembed_map(client, map, datalayer):
     )
 
 
+@pytest.mark.parametrize(
+    "netloc",
+    [
+        'testserver:80"><img src=x onerror=alert(1)>',
+        'x"><img src=x onerror=alert(1)>@testserver',
+        "evil.com",
+    ],
+)
+def test_oembed_html_only_uses_server_host(client, map, datalayer, settings, netloc):
+    settings.ALLOWED_HOSTS = ["*"]
+    response = client.get(
+        reverse("map_oembed"), {"url": f"http://{netloc}{map.get_absolute_url()}"}
+    )
+    assert response.status_code == 200
+    assert response.json()["html"] == (
+        '<iframe width="100%" height="300px" frameborder="0" allowfullscreen '
+        f'allow="geolocation" src="//testserver/en/map/test-map_{map.id}"></iframe>'
+        f'<p><a href="//testserver/en/map/test-map_{map.id}">See full screen</a></p>'
+    )
+
+
 def test_oembed_map_with_non_default_language(client, map, datalayer):
     translation.activate("en")
     path = map.get_absolute_url()

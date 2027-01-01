@@ -976,7 +976,6 @@ class MapOEmbed(View):
             raise Http404("Missing `url` parameter.")
 
         parsed_url = urlparse(url)
-        netloc = parsed_url.netloc
         allowed_hosts = settings.ALLOWED_HOSTS
         if parsed_url.hostname not in allowed_hosts and allowed_hosts != ["*"]:
             raise Http404("Host not allowed.")
@@ -993,7 +992,7 @@ class MapOEmbed(View):
         if map_.share_status != Map.PUBLIC:
             raise PermissionDenied("This map is not public.")
 
-        map_url = map_.get_absolute_url()
+        iframe_url = f"//{request.get_host()}{map_.get_absolute_url()}"
         label = _("See full screen")
         height = 300
         data["height"] = height
@@ -1003,8 +1002,8 @@ class MapOEmbed(View):
         html = (
             f'<iframe width="100%" height="{height}px" '
             f'frameborder="0" allowfullscreen allow="geolocation" '
-            f'src="//{netloc}{map_url}"></iframe>'
-            f'<p><a href="//{netloc}{map_url}">{label}</a></p>'
+            f'src="{iframe_url}"></iframe>'
+            f'<p><a href="{iframe_url}">{label}</a></p>'
         )
         data["html"] = html
         response = simple_json_response(**data)
