@@ -19,6 +19,9 @@
 .tooltip-accent {
     --tooltip-color: var(--color-lightCyan);
 }
+.umap-hover-label {
+    pointer-events: none;
+}
 
 /* Placement relative to the anchor point: the transform picks the side, the
    margin adds the gap the arrow bridges. */
