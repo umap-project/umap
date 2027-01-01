@@ -9,7 +9,7 @@ import IconImage from 'ol/style/IconImage.js'
 import Stroke from 'ol/style/Stroke.js'
 import Style from 'ol/style/Style.js'
 import TextStyle from 'ol/style/Text.js'
-import { blackOrWhite } from '../domutils.js'
+import { blackOrWhite, contrastedColorFromColor } from '../domutils.js'
 import { setRecent } from '../iconutils.js'
 import { SCHEMA } from '../schema.js'
 import { isDataImage, isPath, isRemoteUrl } from '../utils.js'
@@ -155,8 +155,14 @@ function makeSymbol({ url, offset = 0, size, bgColor, maxWidth, opacity }, zInde
       crossOrigin: null,
       opacity,
     }
-    if (bgColor && src.endsWith('.svg') && src !== SCHEMA.iconUrl.default) {
-      options.color = blackOrWhite(bgColor)
+    // Turn SVG to white on dark backgrounds, but keep their own colors on light ones.
+    if (
+      bgColor &&
+      contrastedColorFromColor(bgColor) &&
+      src.endsWith('.svg') &&
+      src !== SCHEMA.iconUrl.default
+    ) {
+      options.color = '#ffffff'
     }
     // Do not change size for default icon (white dot)
     if (size && src !== SCHEMA.iconUrl.default) {
