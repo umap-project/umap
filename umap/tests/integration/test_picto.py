@@ -304,3 +304,26 @@ def test_can_use_char_as_picto(openmap, live_server, page, pictos, assert_screen
     symbols = page.locator(".umap-pictogram-body .umap-pictogram-choice")
     expect(page.get_by_text("Recent")).to_be_visible()
     expect(symbols).to_have_count(1)
+
+
+@pytest.mark.parametrize("icon_class", ["Default", "Raw"])
+def test_svg_without_size_fills_the_icon(
+    map, live_server, page, assert_screenshot, icon_class
+):
+    page.route(
+        "https://foo.bar/img.svg",
+        lambda route: route.fulfill(
+            content_type="image/svg+xml",
+            body=(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+                '<circle cx="12" cy="12" r="12"/></svg>'
+            ),
+        ),
+    )
+    data = deepcopy(DATALAYER_DATA)
+    data["features"][0]["properties"]["_umap_options"].update(
+        {"iconUrl": "https://foo.bar/img.svg", "iconClass": icon_class, "iconSize": 40}
+    )
+    DataLayerFactory(map=map, data=data)
+    page.goto(f"{live_server.url}{map.get_absolute_url()}#16/48.55297/13.68896")
+    assert_screenshot(page, clip=ICON_CLIP)

@@ -48,6 +48,20 @@ function patchedReplaceColor(pixelRatio) {
 }
 IconImage.prototype.replaceColor_ = patchedReplaceColor
 
+// A SVG without its own width and height (only a viewBox, or 100%) gets a size from
+// the default 300x150 box, and browsers do not agree on how to draw it in a canvas:
+// it ends up small or cropped. Draw it once with an explicit size.
+const handleImageLoad = IconImage.prototype.handleImageLoad_
+IconImage.prototype.handleImageLoad_ = function () {
+  const { width, height } = this.image_
+  if (width === 300 || height === 150) {
+    const ctx = createCanvasContext2D(width, height)
+    ctx.drawImage(this.image_, 0, 0, width, height)
+    this.image_ = ctx.canvas
+  }
+  handleImageLoad.call(this)
+}
+
 const SHADOW_FILTER =
   '<filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">' +
   '<feDropShadow dx="2" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.5"/></filter>'
