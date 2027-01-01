@@ -108,6 +108,10 @@ html[dir="rtl"] .icon {
     background-position: calc(var(--tile) * 4) calc(var(--tile) * 3);
 }
 
+.icon-delete-vertex {
+    background-position: calc(var(--tile) * 5) calc(var(--tile) * 4);
+}
+
 .readonly .icon-delete,
 .off .icon-delete {
     background-position: calc(var(--tile) * 5) calc(var(--tile) * 5);

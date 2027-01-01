@@ -984,8 +984,22 @@ class Path extends Feature {
     return items
   }
 
+  canDeleteVertex(vertex) {
+    if (!vertex || !this.app.selection.isEdited(this)) return false
+    return GeoUtils.linesAt(this.geometry, vertex).some(
+      (line) => line.length > this.constructor.minPositions
+    )
+  }
+
   getDrawingTools(event) {
     const items = super.getDrawingTools(event)
+    if (this.canDeleteVertex(event.vertex)) {
+      items.push({
+        title: this.app.help.displayLabel('DELETE_VERTEX', false),
+        icon: 'icon-delete-vertex',
+        action: () => this.app.fire('draw:deletevertex', { vertex: event.vertex }),
+      })
+    }
     if (this.isMulti()) {
       items.push(
         {
@@ -1032,6 +1046,7 @@ export class LineString extends Path {
     className: 'polyline',
   }
   static textPlacement = 'line'
+  static minPositions = 2
 
   get measure() {
     return TextUtils.readableDistance(
@@ -1216,6 +1231,10 @@ export class LineString extends Path {
       if (GeoUtils.sameCoordinates(line.at(-1), vertex))
         return { index, atStart: false }
     }
+  }
+
+  canDeleteVertex(vertex) {
+    return !this.isRoute() && super.canDeleteVertex(vertex)
   }
 
   canContinueFrom(vertex) {
@@ -1446,6 +1465,8 @@ export class Polygon extends Path {
     className: 'polygon',
   }
   static styleProperties = [...super.styleProperties, 'mask']
+  // A ring repeats its first position to close itself.
+  static minPositions = 4
 
   get measure() {
     return TextUtils.readableArea(GeoUtils.area(this.geometry))

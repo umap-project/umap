@@ -81,6 +81,36 @@ def test_can_delete_vertex(page, live_server, tilelayer, settings, assert_screen
     ]
 
 
+def test_can_delete_vertex_from_contextmenu(page, live_server, tilelayer, settings):
+    settings.UMAP_ALLOW_ANONYMOUS = True
+    page.goto(f"{live_server.url}/en/map/new/")
+    page.get_by_title("Draw a polyline").click()
+    map = page.locator("#map")
+    map.click(position={"x": 100, "y": 200})
+    map.click(position={"x": 200, "y": 100})
+    map.click(position={"x": 300, "y": 200})
+    # Click again to finish
+    map.click(position={"x": 300, "y": 200})
+    # When panel opens, it will have the focus, thus close the contextmenu,
+    # so wait for it before trying to right click (and prevent a race).
+    expect(page.locator(".panel.right form input").first).to_be_focused()
+
+    map.click(position={"x": 200, "y": 100}, button="right")
+    page.get_by_role("button", name="Delete this vertex").click()
+
+    # A line needs at least two vertices.
+    map.click(position={"x": 100, "y": 200}, button="right")
+    expect(page.get_by_role("button", name="Continue line")).to_be_visible()
+    expect(page.get_by_role("button", name="Delete this vertex")).to_be_hidden()
+    page.keyboard.press("Escape")
+
+    data = save_and_get_json(page)
+    assert data["features"][0]["geometry"]["coordinates"] == [
+        [-9.865234, 53.160015],
+        [-5.470703, 53.160015],
+    ]
+
+
 def test_clicking_esc_should_finish_line(page, live_server, tilelayer):
     page.goto(f"{live_server.url}/en/map/new/")
 

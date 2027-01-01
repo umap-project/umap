@@ -123,6 +123,34 @@ def test_clicking_esc_should_delete_polygon_if_invalid(page, live_server, tilela
     expect(page.locator(".umap-browser .feature")).to_have_count(0)
 
 
+def test_can_delete_vertex_from_contextmenu(page, live_server, tilelayer, settings):
+    settings.UMAP_ALLOW_ANONYMOUS = True
+    page.goto(f"{live_server.url}/en/map/new/")
+    page.get_by_title("Draw a polygon").click()
+    map = page.locator("#map")
+    map.click(position={"x": 200, "y": 100})
+    map.click(position={"x": 200, "y": 200})
+    map.click(position={"x": 100, "y": 200})
+    map.click(position={"x": 100, "y": 100})
+    # Click again to finish
+    map.click(position={"x": 100, "y": 100})
+    # When panel opens, it will have the focus, thus close the contextmenu,
+    # so wait for it before trying to right click (and prevent a race).
+    expect(page.locator(".panel.right form input").first).to_be_focused()
+
+    map.click(position={"x": 200, "y": 200}, button="right")
+    page.get_by_role("button", name="Delete this vertex").click()
+
+    data = save_and_get_json(page)
+    [ring] = data["features"][0]["geometry"]["coordinates"]
+    assert ring[0] == ring[-1]
+    assert sorted(ring[:-1]) == [
+        [-9.865234, 53.160015],
+        [-9.865234, 54.457332],
+        [-7.667969, 54.457332],
+    ]
+
+
 def test_can_draw_multi(live_server, page, tilelayer):
     page.goto(f"{live_server.url}/en/map/new/")
     multi_button = page.get_by_title("Add a polygon to the current multi")
