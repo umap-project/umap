@@ -108,6 +108,45 @@ describe('GeoUtils', () => {
       })
     })
 
+  describe('#linesAt()', () => {
+    const ring = [
+      [0, 0],
+      [9, 0],
+      [9, 9],
+      [0, 9],
+      [0, 0],
+    ]
+    const hole = [
+      [1, 1],
+      [2, 1],
+      [2, 2],
+      [1, 1],
+    ]
+
+    it('should find the hole having the vertex', () => {
+      const geometry = { type: 'Polygon', coordinates: [ring, hole] }
+      assert.deepEqual(GeoUtils.linesAt(geometry, [2, 1]), [hole])
+    })
+
+    it('should find the ring of a multipolygon having the vertex', () => {
+      const geometry = { type: 'MultiPolygon', coordinates: [[hole], [ring]] }
+      assert.deepEqual(GeoUtils.linesAt(geometry, [9, 9]), [ring])
+    })
+
+    it('should find every line sharing the vertex', () => {
+      const a = [
+        [0, 0],
+        [1, 1],
+      ]
+      const b = [
+        [1, 1],
+        [2, 2],
+      ]
+      const geometry = { type: 'MultiLineString', coordinates: [a, b] }
+      assert.deepEqual(GeoUtils.linesAt(geometry, [1, 1]), [a, b])
+    })
+  })
+
   describe('#mergeGeometryCollection()', () => {
     const square = (x) => [
       [

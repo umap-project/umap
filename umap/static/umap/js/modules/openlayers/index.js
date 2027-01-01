@@ -202,6 +202,9 @@ export class OLProxy {
       'draw:continueline',
       async (event) => await this.startContinueLine(event.detail)
     )
+    this.app.on('draw:deletevertex', (event) =>
+      this.editor?.deleteVertex(fromLonLat(event.detail.vertex))
+    )
     this.app.on('draw:route', async () => await this.editor?.startRoute())
     this.app.on(
       'draw:continueroute',

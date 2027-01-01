@@ -76,6 +76,10 @@ const SHORTCUTS = {
     shortcut: 'Modifier+Drag',
     label: translate('Add a vertex'),
   },
+  DELETE_VERTEX: {
+    shortcut: 'Modifier+Click',
+    label: translate('Delete this vertex'),
+  },
 }
 
 const ENTRIES = {

@@ -328,6 +328,10 @@ export default class Editor {
     return handle?.getGeometry().getCoordinates()
   }
 
+  deleteVertex(coordinate) {
+    this.modify.removePoint(coordinate)
+  }
+
   async startContinueLine(olFeature, index, atStart) {
     this.proxy.edited.remove(olFeature)
     this.proxy.restyle([olFeature])
